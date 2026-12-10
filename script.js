@@ -1443,7 +1443,9 @@ function drawNightRoad(dt) {
     canvas.height = height;
     night.width = width;
     night.height = height;
-    night.horizon = Math.round(height * 0.4);      // the line where the road meets the sky
+    // The horizon is the line where the road meets the sky. On narrow screens the words are stacked
+    // on top of the phone, so the road starts lower down, below the words.
+    night.horizon = Math.round(height * (window.innerWidth <= 980 ? 0.66 : 0.4));
     night.depth = height - night.horizon;          // the screen space between the horizon and the bottom edge
     night.vanishX = width * 0.56;                  // the point every lane runs toward
     night.laneWidth = Math.max(width * 0.19, 170); // how wide one lane looks right under the camera
