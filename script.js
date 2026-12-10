@@ -1,85 +1,143 @@
 /* =========================================================
-   Miligram — Milton, in small doses
+   Miligram — Milton traffic, fixed in small doses
    Plain JavaScript, no libraries.
 
-   How it works:
-   1. "grams" are small posts about Milton problems/tips.
-   2. Each +1 mg adds weight. Heavier grams sort to the top.
-   3. Everything is saved in localStorage so it survives refresh.
+   The big idea: a traffic jam is caused by the LAST FEW cars
+   that push a road over its limit. So small changes by a few
+   people can fix it.
+
+   What the site does:
+   1. Reports:   people post traffic problems ("grams") and add weight (+1 mg).
+   2. Hot Spots: the weight is added up per road.
+   3. Simulator: shows what happens when a few drivers change their trip.
+   4. Pledge:    people commit to one small change.
+   5. Everything is saved in localStorage so it survives a refresh.
    ========================================================= */
 
 // ---------- 1. Constant data ----------
 
-// Categories a gram can belong to (emoji makes them easy to scan)
+// Kinds of traffic problem a gram can be about
 const CATEGORIES = [
-  "🚆 Transit",
-  "🚗 Roads & Traffic",
-  "🚸 Walking & Safety",
-  "🌲 Nature & Trails",
-  "🏫 Schools & Growth",
-  "🛍️ Local Business",
-  "💡 Newcomer Tip",
+  "🚗 Rush-hour jam",
+  "🏫 School drop-off",
+  "🚦 Lights & turns",
+  "🚧 Construction",
+  "🚌 Transit gap",
+  "🚲 Walk & bike gap",
 ];
 
-// Milton neighbourhoods (used for the neighbourhood scale)
-const HOODS = [
-  "Old Milton / Downtown",
-  "Timberlea",
-  "Dorset Park",
-  "Beaty",
-  "Clarke",
-  "Coates",
-  "Dempsey",
-  "Harrison",
-  "Hawthorne Village",
-  "Willmott",
-  "Scott",
-  "Ford",
-  "All of Milton",
+// Milton roads people can report about
+const ROADS = [
+  "Derry Rd",
+  "Thompson Rd",
+  "Bronte St",
+  "Main St",
+  "James Snow Pkwy",
+  "Steeles Ave",
+  "Britannia Rd",
+  "Louis St. Laurent Ave",
+  "Ontario St (Hwy 25)",
+  "Highway 401",
+  "School zone",
+  "Somewhere else",
 ];
 
-// Sample grams so the site isn't empty on first load.
-// These are DEMO posts. Check real facts before presenting.
+// Sample reports so the site isn't empty on first load.
+// These are DEMO posts written by us, not real reports.
 const SEED_GRAMS = [
-  { text: "Local bus leaves the GO station just before my train pulls in. 25 min wait for the next one.", category: "🚆 Transit", hood: "Old Milton / Downtown", weight: 38 },
-  { text: "No GO trains on the Milton line on weekends, so going to Toronto means driving to another line.", category: "🚆 Transit", hood: "All of Milton", weight: 52 },
-  { text: "Crosswalk by the school on my street has no crossing guard after 3:30.", category: "🚸 Walking & Safety", hood: "Willmott", weight: 21 },
-  { text: "Kelso parking fills up by 10am on nice Saturdays. Go early or bike.", category: "🌲 Nature & Trails", hood: "All of Milton", weight: 17 },
-  { text: "Our school has more portables than I can count.", category: "🏫 Schools & Growth", hood: "Ford", weight: 29 },
-  { text: "Derry Rd at rush hour moves slower than walking.", category: "🚗 Roads & Traffic", hood: "Harrison", weight: 33 },
-  { text: "Main Street farmers' market on Saturdays in the summer is the best thing about downtown.", category: "🛍️ Local Business", hood: "Old Milton / Downtown", weight: 14 },
-  { text: "New here? The library card is free and gets you way more than books.", category: "💡 Newcomer Tip", hood: "All of Milton", weight: 11 },
-  { text: "No sidewalk on part of my walk to the plaza, so I end up walking on the road shoulder.", category: "🚸 Walking & Safety", hood: "Scott", weight: 9 },
+  { text: "Derry Rd is stop-and-go every morning around 8. It takes 15 minutes to go a few blocks.", category: "🚗 Rush-hour jam", road: "Derry Rd", weight: 52 },
+  { text: "The drop-off line at school backs up onto the street at 8:15 and blocks the bike lane.", category: "🏫 School drop-off", road: "School zone", weight: 41 },
+  { text: "The left-turn light from Thompson onto Derry only lets about four cars through.", category: "🚦 Lights & turns", road: "Thompson Rd", weight: 33 },
+  { text: "Louis St. Laurent is packed with parents' cars right when school starts.", category: "🏫 School drop-off", road: "Louis St. Laurent Ave", weight: 30 },
+  { text: "My bus gets to the GO station just after the train leaves, so we drive instead.", category: "🚌 Transit gap", road: "Main St", weight: 27 },
+  { text: "There's no safe bike route across Derry, so I get driven 1.5 km to school.", category: "🚲 Walk & bike gap", road: "Derry Rd", weight: 24 },
+  { text: "James Snow Pkwy backs up at the 401 ramp around 5 pm.", category: "🚗 Rush-hour jam", road: "James Snow Pkwy", weight: 22 },
+  { text: "Construction squeezes Britannia into one lane right at rush hour.", category: "🚧 Construction", road: "Britannia Rd", weight: 19 },
+  { text: "Cars turning into the plaza on Main St block the lane behind them.", category: "🚦 Lights & turns", road: "Main St", weight: 12 },
 ];
 
-// Field-guide cards: front = question/topic, back = local knowledge
-const GUIDE = [
-  { emoji: "🚆", title: "The GO train schedule", back: "The Milton GO line mostly runs at weekday rush hour, in the rush-hour direction. Check the schedule before you plan a trip outside those times." },
-  { emoji: "⛰️", title: "That big ridge", back: "It's the Niagara Escarpment, a UNESCO World Biosphere Reserve. Kelso, Rattlesnake Point and Crawford Lake are all close by." },
-  { emoji: "🚴", title: "The velodrome", back: "Milton has the Mattamy National Cycling Centre, a world-class indoor track that was built for the 2015 Pan Am Games." },
-  { emoji: "🥕", title: "Saturday mornings", back: "In season, the downtown farmers' market fills Main Street. Locals go early." },
-  { emoji: "📈", title: "Why everything's new", back: "Milton is one of the fastest-growing towns in Canada. Roads, schools and transit are still catching up, and that's why Miligram exists." },
-  { emoji: "🚜", title: "Country roots", back: "Country Heritage Park shows Milton's farming history, from before the subdivisions." },
-  { emoji: "📚", title: "Library hack", back: "A Milton Public Library card is free for residents. Ask about borrowing things other than books." },
-  { emoji: "🧭", title: "East vs west of the 401", back: "Locals often describe where they live by which side of the 401 or the escarpment it's on. Learn it and you'll sound like you've been here forever." },
+// Roads for the simulator.
+// capacity = how many cars the road can let through in 15 minutes.
+// arrivals = how many cars want to use it in each 15-minute slot, from 6:00 to 10:00.
+// These are ESTIMATES we made for the demo, not real traffic counts.
+const SIM_ROADS = [
+  {
+    name: "Derry Rd (main road)",
+    note: "A big 4-lane road on a weekday morning.",
+    capacity: 450,
+    arrivals: [180, 230, 290, 350, 410, 460, 500, 530, 540, 510, 460, 400, 340, 300, 260, 230],
+  },
+  {
+    name: "Thompson Rd (school and work traffic)",
+    note: "A 2-lane road that gets school traffic and work traffic at the same time.",
+    capacity: 300,
+    arrivals: [90, 120, 160, 210, 260, 300, 340, 370, 350, 300, 250, 210, 180, 160, 150, 140],
+  },
+  {
+    name: "School drop-off zone",
+    note: "The street in front of a high school. Almost everyone arrives in the same 30 minutes.",
+    capacity: 120,
+    arrivals: [20, 25, 30, 40, 60, 90, 120, 170, 190, 110, 60, 40, 35, 30, 30, 30],
+  },
 ];
 
-const STORAGE_KEY = "miligram-data-v1";
-const VOTES_KEY = "miligram-votes-v1";
+// Small changes people can pledge.
+// tripsPerWeek = rush-hour car trips one person takes out of the jam each week.
+const PLEDGES = [
+  { id: "carpool", emoji: "🤝", title: "Share a ride twice a week", why: "Two people in one car. You and your carpool buddy remove one car trip each, twice a week.", tripsPerWeek: 1 },
+  { id: "active", emoji: "🚲", title: "Walk, bike or bus twice a week", why: "Two days a week, your car trip leaves the road completely.", tripsPerWeek: 2 },
+  { id: "shift", emoji: "⏰", title: "Leave 30 minutes earlier or later", why: "Your 5 trips a week move out of the busiest half hour.", tripsPerWeek: 5 },
+  { id: "stride", emoji: "🏫", title: "Get dropped off a block away and walk", why: "Your 5 drop-offs a week stay out of the line in front of the school.", tripsPerWeek: 5 },
+];
+
+// Sample pledge counts so the page isn't empty (DEMO numbers)
+const SEED_PLEDGE_COUNTS = { carpool: 34, active: 52, shift: 21, stride: 46 };
+const PLEDGE_GOAL = 1000; // trips per week we are aiming for
+
+// Fact cards: front = topic, back = explanation
+const FACTS = [
+  { emoji: "⚖️", title: "Why does one car matter?", back: "A road works fine until it's full. Once more cars arrive than can get through, every extra car joins a line, and the line keeps growing until rush hour ends." },
+  { emoji: "🛣️", title: "Why not just add lanes?", back: "Wider roads make driving easier, so more people drive, and the road fills up again. Traffic researchers call this induced demand." },
+  { emoji: "👻", title: "Phantom jams", back: "On a busy road, one driver braking hard makes the driver behind brake too. The slowdown travels backwards like a wave, even with no crash." },
+  { emoji: "🤝", title: "Carpool math", back: "Two people sharing one car removes a whole car. If 1 in 10 drivers paired up, 1 in 20 cars would disappear." },
+  { emoji: "🏫", title: "The school run", back: "Near a school, almost every car arrives in the same half hour. Getting dropped off a block away keeps that car out of the line." },
+  { emoji: "⏰", title: "The 30-minute trick", back: "Rush hour is a spike, not a flat line. Moving a trip 30 minutes away from the peak takes a car out of the worst part." },
+  { emoji: "📈", title: "Milton keeps growing", back: "Milton is one of the fastest-growing towns in Canada. New houses get built much faster than new roads." },
+  { emoji: "🧮", title: "How our simulator works", back: "Every 15 minutes, cars arrive and the road lets a fixed number through. Whatever is left over waits for the next 15 minutes. Traffic engineers call this a queue model." },
+];
+
+// Names used for saving in localStorage
+const GRAMS_KEY = "miligram-grams-v2";
+const VOTES_KEY = "miligram-votes-v2";
+const PLEDGE_COUNTS_KEY = "miligram-pledge-counts-v2";
+const MY_PLEDGES_KEY = "miligram-my-pledges-v2";
+
 const HEAVY_THRESHOLD = 25; // grams this heavy get a red border
+
+// Simulator settings
+const SLOT_MINUTES = 15;   // each time slot is 15 minutes long
+const START_HOUR = 6;      // the morning starts at 6:00
+const CARS_PER_EMOJI = 10; // in the animation, one 🚗 stands for 10 cars
+const PLAY_SPEED = 700;    // milliseconds between steps of the animation
 
 
 // ---------- 2. State (the data the app is using right now) ----------
 
-let grams = loadGrams();          // array of gram objects
-let myVotes = loadVotes();        // ids of grams this browser already weighed
+let grams = loadGrams();                 // array of gram objects
+let myVotes = loadList(VOTES_KEY);       // ids of grams this browser already weighed
+let pledgeCounts = loadPledgeCounts();   // how many people made each pledge
+let myPledges = loadList(MY_PLEDGES_KEY); // ids of pledges this browser made
+
+let queuesBefore = [];  // cars waiting in each slot today (set by renderSim)
+let queuesAfter = [];   // cars waiting in each slot with the small changes
+let playTimer = null;   // the timer while the animation is playing
 
 
 // ---------- 3. Saving & loading ----------
 
 // Load grams from localStorage, or use the seed data the first time.
 function loadGrams() {
-  const saved = localStorage.getItem(STORAGE_KEY);
+  const saved = localStorage.getItem(GRAMS_KEY);
   if (saved) return JSON.parse(saved);
 
   // First visit: copy the seed grams, giving each an id and a fake "posted" time
@@ -90,7 +148,7 @@ function loadGrams() {
       id: "seed-" + i,
       text: seed.text,
       category: seed.category,
-      hood: seed.hood,
+      road: seed.road,
       weight: seed.weight,
       createdAt: Date.now() - (i + 1) * 60 * 60 * 1000, // (i + 1) hours ago
     });
@@ -98,15 +156,28 @@ function loadGrams() {
   return firstGrams;
 }
 
-function loadVotes() {
-  const saved = localStorage.getItem(VOTES_KEY);
+// Load pledge counts, or copy the seed counts the first time.
+function loadPledgeCounts() {
+  const saved = localStorage.getItem(PLEDGE_COUNTS_KEY);
+  if (saved) return JSON.parse(saved);
+
+  const counts = {};
+  PLEDGES.forEach((p) => { counts[p.id] = SEED_PLEDGE_COUNTS[p.id]; });
+  return counts;
+}
+
+// Load a saved list (used for my votes and my pledges). Empty list if nothing is saved.
+function loadList(key) {
+  const saved = localStorage.getItem(key);
   if (saved) return JSON.parse(saved);
   return [];
 }
 
 function save() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(grams));
+  localStorage.setItem(GRAMS_KEY, JSON.stringify(grams));
   localStorage.setItem(VOTES_KEY, JSON.stringify(myVotes));
+  localStorage.setItem(PLEDGE_COUNTS_KEY, JSON.stringify(pledgeCounts));
+  localStorage.setItem(MY_PLEDGES_KEY, JSON.stringify(myPledges));
 }
 
 
@@ -122,7 +193,7 @@ function timeAgo(timestamp) {
   return Math.floor(hours / 24) + " d ago";
 }
 
-// Fill a <select> with options. firstOption is optional (e.g. "All categories").
+// Fill a <select> with options. firstOption is optional (e.g. "All kinds").
 function fillSelect(select, options, firstOption) {
   select.innerHTML = "";
   if (firstOption) select.add(new Option(firstOption, ""));
@@ -138,8 +209,27 @@ function el(tag, className, text) {
   return node;
 }
 
+// Put text into the element with this id
+function setText(id, text) {
+  document.getElementById(id).textContent = text;
+}
 
-// ---------- 5. Drawing the feed ----------
+// Add up a list of numbers
+function addUp(numbers) {
+  let total = 0;
+  numbers.forEach((n) => { total += n; });
+  return total;
+}
+
+// Find the biggest number in a list (at least 1, so we never divide by 0)
+function biggest(numbers) {
+  let max = 1;
+  numbers.forEach((n) => { if (n > max) max = n; });
+  return max;
+}
+
+
+// ---------- 5. Drawing the reports feed ----------
 
 function renderFeed() {
   const list = document.getElementById("gram-list");
@@ -147,9 +237,9 @@ function renderFeed() {
   const category = document.getElementById("filter-category").value;
   const sortBy = document.getElementById("sort").value;
 
-  // Step 1: filter. Keep only grams that match the search box AND the category dropdown.
+  // Step 1: filter. Keep only grams that match the search box AND the dropdown.
   const visible = grams.filter((g) => {
-    const matchesSearch = g.text.toLowerCase().includes(search) || g.hood.toLowerCase().includes(search);
+    const matchesSearch = g.text.toLowerCase().includes(search) || g.road.toLowerCase().includes(search);
     const matchesCategory = category === "" || g.category === category;
     return matchesSearch && matchesCategory;
   });
@@ -165,14 +255,16 @@ function renderFeed() {
   list.innerHTML = "";
   visible.forEach((g) => list.appendChild(makeGramItem(g)));
 
-  // Show the "no grams" message only when nothing matched
+  // Show the "no reports" message only when nothing matched
   const emptyMsg = document.getElementById("empty-msg");
   if (visible.length === 0) {
     emptyMsg.classList.remove("hidden");
   } else {
     emptyMsg.classList.add("hidden");
   }
-  document.getElementById("total-mg").textContent = totalWeight();
+
+  // Total weight = every gram's weight added together
+  setText("total-mg", addUp(grams.map((g) => g.weight)));
 }
 
 // Build the <li> for one gram
@@ -201,7 +293,7 @@ function makeGramItem(g) {
   const meta = el("div", "meta");
   meta.append(
     el("span", "chip cat", g.category),
-    el("span", "chip", "📍 " + g.hood),
+    el("span", "chip", "📍 " + g.road),
     el("span", "", timeAgo(g.createdAt))
   );
   body.appendChild(meta);
@@ -210,14 +302,8 @@ function makeGramItem(g) {
   return li;
 }
 
-function totalWeight() {
-  let total = 0;
-  grams.forEach((g) => { total += g.weight; });
-  return total;
-}
 
-
-// ---------- 6. Actions ----------
+// ---------- 6. Report actions ----------
 
 // Add or remove this browser's +1 mg on a gram
 function toggleVote(id) {
@@ -232,7 +318,7 @@ function toggleVote(id) {
     myVotes.push(id);
   }
   save();
-  renderAll();
+  renderReports();
 }
 
 // Handle the "Post gram" form
@@ -247,7 +333,7 @@ function handleSubmit(event) {
     id: "g-" + Date.now(),
     text: text,
     category: document.getElementById("gram-category").value,
-    hood: document.getElementById("gram-hood").value,
+    road: document.getElementById("gram-road").value,
     weight: 1, // your own post starts with your own milligram
     createdAt: Date.now(),
   };
@@ -259,21 +345,21 @@ function handleSubmit(event) {
   textBox.value = "";
   updateCharCount();
   document.getElementById("sort").value = "new"; // show it right away
-  renderAll();
+  renderReports();
 }
 
 function updateCharCount() {
   const length = document.getElementById("gram-text").value.length;
-  document.getElementById("char-count").textContent = length + "/140";
+  setText("char-count", length + "/140");
 }
 
 
-// ---------- 7. The Scale (bar charts) ----------
+// ---------- 7. Hot Spots (bar charts) ----------
 
-// Add up weight per group. key is "hood" or "category".
-// Returns a list like [{ label: "Beaty", value: 40 }, ...], heaviest first.
+// Add up weight per group. key is "road" or "category".
+// Returns a list like [{ label: "Derry Rd", value: 76 }, ...], heaviest first.
 function weightBy(key) {
-  const totals = {}; // e.g. { "Beaty": 40, "Ford": 29 }
+  const totals = {}; // e.g. { "Derry Rd": 76, "Main St": 39 }
   grams.forEach((g) => {
     const group = g[key];
     if (totals[group] === undefined) totals[group] = 0;
@@ -293,8 +379,7 @@ function renderChart(containerId, rows) {
   const container = document.getElementById(containerId);
   container.innerHTML = "";
 
-  let max = 1; // start at 1 so we never divide by 0
-  rows.forEach((r) => { if (r.value > max) max = r.value; });
+  const max = biggest(rows.map((r) => r.value));
 
   rows.forEach((r) => {
     const fill = el("div", "bar-fill");
@@ -309,27 +394,286 @@ function renderChart(containerId, rows) {
   });
 }
 
-function renderScale() {
-  renderChart("hood-chart", weightBy("hood"));
+function renderSpots() {
+  renderChart("road-chart", weightBy("road"));
   renderChart("cat-chart", weightBy("category"));
 }
 
+// Redraw everything that depends on the grams
+function renderReports() {
+  renderFeed();
+  renderSpots();
+}
 
-// ---------- 8. Field guide ----------
 
-function renderGuide() {
-  const grid = document.getElementById("guide-grid");
+// ---------- 8. Rush-hour simulator ----------
+
+// Turn a slot number into a clock time: slot 0 is "6:00", slot 1 is "6:15", ...
+function slotTime(slot) {
+  const totalMinutes = START_HOUR * 60 + slot * SLOT_MINUTES;
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours + ":" + String(minutes).padStart(2, "0"); // padStart turns "0" into "00"
+}
+
+// THE MODEL. Go through the morning one 15-minute slot at a time.
+// Cars arrive, the road lets `capacity` of them through, and the rest wait.
+// Returns how many cars are waiting at the end of each slot.
+function simulate(arrivals, capacity) {
+  let queue = 0; // cars waiting right now
+  const queues = [];
+  for (let i = 0; i < arrivals.length; i++) {
+    queue = queue + arrivals[i] - capacity;
+    if (queue < 0) queue = 0; // the line can't be shorter than zero
+    queues.push(queue);
+  }
+  return queues;
+}
+
+// Apply the three sliders to a road and return the new arrivals list.
+// carpool, active and shift are percentages (0 to 30).
+function applyChanges(road, carpool, active, shift) {
+  // Step 1: take cars off the road
+  const fewerCars = [];
+  road.arrivals.forEach((cars) => {
+    cars = cars - cars * (active / 100);      // these people aren't driving at all
+    cars = cars - cars * (carpool / 100) / 2; // two people share one car, so half of these cars vanish
+    fewerCars.push(cars);
+  });
+
+  // Step 2: in every slot that is over the limit, some drivers move their trip
+  // 30 minutes (2 slots) away. Half go earlier and half go later.
+  const result = fewerCars.slice(); // slice() makes a copy we can change
+  for (let i = 2; i < fewerCars.length - 2; i++) {
+    const tooBusy = road.arrivals[i] > road.capacity;
+    if (tooBusy) {
+      const movers = fewerCars[i] * (shift / 100);
+      result[i] -= movers;
+      result[i - 2] += movers / 2;
+      result[i + 2] += movers / 2;
+    }
+  }
+  return result;
+}
+
+// Every car still waiting at the end of a slot has lost about 15 minutes.
+function hoursLost(queues) {
+  return addUp(queues) * SLOT_MINUTES / 60;
+}
+
+// If 300 cars are ahead of you and 450 get through every 15 minutes,
+// you wait 300 / 450 of 15 minutes = 10 minutes.
+function longestWait(queues, capacity) {
+  let worst = 0;
+  queues.forEach((q) => { if (q > worst) worst = q; });
+  return worst / capacity * SLOT_MINUTES;
+}
+
+// The time when the line is finally empty, or "no jam" if there never was one
+function jamEnd(queues) {
+  let lastJammedSlot = -1;
+  queues.forEach((q, i) => { if (q > 0) lastJammedSlot = i; });
+  if (lastJammedSlot === -1) return "no jam";
+  return slotTime(lastJammedSlot + 1);
+}
+
+// Read the sliders, run the model twice (today vs. with changes), and show the results
+function renderSim() {
+  const road = SIM_ROADS[Number(document.getElementById("sim-road").value)];
+  const carpool = Number(document.getElementById("slider-carpool").value);
+  const active = Number(document.getElementById("slider-active").value);
+  const shift = Number(document.getElementById("slider-shift").value);
+
+  setText("sim-road-note", road.note + " It can let about " + road.capacity + " cars through every 15 minutes.");
+  setText("value-carpool", carpool + "%");
+  setText("value-active", active + "%");
+  setText("value-shift", shift + "%");
+
+  // Run the model: once for today, once with the small changes
+  const newArrivals = applyChanges(road, carpool, active, shift);
+  queuesBefore = simulate(road.arrivals, road.capacity);
+  queuesAfter = simulate(newArrivals, road.capacity);
+
+  // The three result boxes
+  const hoursBefore = hoursLost(queuesBefore);
+  const hoursAfter = hoursLost(queuesAfter);
+  setText("hours-before", Math.round(hoursBefore) + " h");
+  setText("hours-after", Math.round(hoursAfter) + " h");
+  setText("wait-before", Math.round(longestWait(queuesBefore, road.capacity)) + " min");
+  setText("wait-after", Math.round(longestWait(queuesAfter, road.capacity)) + " min");
+  setText("end-before", jamEnd(queuesBefore));
+  setText("end-after", jamEnd(queuesAfter));
+
+  // The headline: how many cars left the road vs. how much waiting disappeared
+  const carsBefore = addUp(road.arrivals);
+  const carsAfter = addUp(newArrivals);
+  const carsCut = Math.round((carsBefore - carsAfter) / carsBefore * 100);
+  let waitCut = 0;
+  if (hoursBefore > 0) waitCut = Math.round((hoursBefore - hoursAfter) / hoursBefore * 100);
+
+  if (carpool === 0 && active === 0 && shift === 0) {
+    setText("sim-headline", "Move a slider to see what a small change does.");
+  } else if (carsCut === 0) {
+    setText("sim-headline", "Same number of cars, just spread out: " + waitCut + "% less time stuck in traffic.");
+  } else {
+    setText("sim-headline", "Only " + carsCut + "% fewer cars, but " + waitCut + "% less time stuck in traffic.");
+  }
+
+  renderSimChart();
+  renderLanes();
+}
+
+// Draw two bars for every time slot: red = today, green = with changes.
+// The tallest bar is the longest line of the morning.
+function renderSimChart() {
+  const chart = document.getElementById("sim-chart");
+  chart.innerHTML = "";
+
+  const max = biggest(queuesBefore.concat(queuesAfter));
+
+  for (let i = 0; i < queuesBefore.length; i++) {
+    const barBefore = el("div", "col-bar before");
+    barBefore.style.height = (queuesBefore[i] / max) * 100 + "%";
+    const barAfter = el("div", "col-bar after");
+    barAfter.style.height = (queuesAfter[i] / max) * 100 + "%";
+
+    const bars = el("div", "col-bars");
+    bars.append(barBefore, barAfter);
+
+    // Only label every 4th slot (6:00, 7:00, ...) so the labels don't overlap
+    let label = "";
+    if (i % 4 === 0) label = slotTime(i);
+
+    const col = el("div", "col");
+    col.append(bars, el("div", "col-label", label));
+    chart.appendChild(col);
+  }
+}
+
+// Show the two "roads" at the time picked on the time slider
+function renderLanes() {
+  const slot = Number(document.getElementById("time-slider").value);
+  setText("clock", slotTime(slot));
+  drawLane("lane-before", queuesBefore[slot]);
+  drawLane("lane-after", queuesAfter[slot]);
+}
+
+// Draw one road as a row of car emojis
+function drawLane(id, carsWaiting) {
+  const emojiCount = Math.ceil(carsWaiting / CARS_PER_EMOJI);
+  if (emojiCount === 0) {
+    setText(id, "✅ Traffic is flowing");
+  } else {
+    setText(id, "🚗".repeat(emojiCount) + " " + Math.round(carsWaiting) + " cars waiting");
+  }
+}
+
+// Play button: start at 6:00 and move the time slider forward one slot at a time
+function togglePlay() {
+  if (playTimer !== null) {
+    stopPlay(); // already playing, so this click means stop
+    return;
+  }
+
+  const slider = document.getElementById("time-slider");
+  slider.value = 0;
+  renderLanes();
+  setText("play-btn", "⏹ Stop");
+
+  playTimer = setInterval(() => {
+    if (slider.value === slider.max) {
+      stopPlay();
+      return;
+    }
+    slider.value = Number(slider.value) + 1;
+    renderLanes();
+  }, PLAY_SPEED);
+}
+
+function stopPlay() {
+  clearInterval(playTimer);
+  playTimer = null;
+  setText("play-btn", "▶ Play the morning");
+}
+
+function resetSliders() {
+  document.getElementById("slider-carpool").value = 0;
+  document.getElementById("slider-active").value = 0;
+  document.getElementById("slider-shift").value = 0;
+  renderSim();
+}
+
+
+// ---------- 9. Pledges ----------
+
+function renderPledges() {
+  const list = document.getElementById("pledge-list");
+  list.innerHTML = "";
+
+  let tripsSaved = 0; // trips taken out of the jam each week, by everyone
+
+  PLEDGES.forEach((p) => {
+    const count = pledgeCounts[p.id];
+    tripsSaved += count * p.tripsPerWeek;
+
+    const card = el("div", "card pledge");
+
+    const info = el("div", "pledge-info");
+    info.append(
+      el("h3", "", p.emoji + " " + p.title),
+      el("p", "", p.why),
+      el("p", "muted", count + " people pledged · " + count * p.tripsPerWeek + " trips a week")
+    );
+
+    const btn = el("button", "btn", "I pledge");
+    if (myPledges.includes(p.id)) {
+      btn.textContent = "✓ Pledged";
+      btn.classList.add("done");
+    }
+    btn.addEventListener("click", () => togglePledge(p.id));
+
+    card.append(info, btn);
+    list.appendChild(card);
+  });
+
+  // Progress bar towards the goal (never wider than 100%)
+  let percent = tripsSaved / PLEDGE_GOAL * 100;
+  if (percent > 100) percent = 100;
+  document.getElementById("goal-fill").style.width = percent + "%";
+  setText("trips-saved", tripsSaved);
+  setText("goal-number", PLEDGE_GOAL);
+}
+
+// Make a pledge, or take it back
+function togglePledge(id) {
+  if (myPledges.includes(id)) {
+    pledgeCounts[id] -= 1;
+    myPledges = myPledges.filter((p) => p !== id);
+  } else {
+    pledgeCounts[id] += 1;
+    myPledges.push(id);
+  }
+  save();
+  renderPledges();
+}
+
+
+// ---------- 10. Fact cards ----------
+
+function renderFacts() {
+  const grid = document.getElementById("facts-grid");
   grid.innerHTML = "";
-  GUIDE.forEach((card) => {
-    const flip = el("div", "flip");
-    const inner = el("div", "flip-inner");
-
+  FACTS.forEach((card) => {
     const front = el("div", "face front");
     front.append(el("div", "emoji", card.emoji), el("h4", "", card.title));
 
     const back = el("div", "face back", card.back);
+    if (card.source) back.appendChild(el("small", "source", "Source: " + card.source));
 
+    const inner = el("div", "flip-inner");
     inner.append(front, back);
+
+    const flip = el("div", "flip");
     flip.appendChild(inner);
     flip.addEventListener("click", () => flip.classList.toggle("flipped"));
     grid.appendChild(flip);
@@ -337,54 +681,73 @@ function renderGuide() {
 }
 
 
-// ---------- 9. Tabs ----------
+// ---------- 11. Tabs ----------
 
 function showView(name) {
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
   document.getElementById("view-" + name).classList.add("active");
   document.querySelector('.tab[data-view="' + name + '"]').classList.add("active");
-  if (name === "scale") renderScale(); // redraw so bars animate in
+  window.scrollTo(0, 0);
 }
 
 
-// ---------- 10. Start the app ----------
+// ---------- 12. Start the app ----------
 
-function renderAll() {
-  renderFeed();
-  renderScale();
-}
-
-// Wipe saved data and go back to the sample grams
+// Wipe saved data and go back to the sample data
 function resetDemo() {
-  if (!confirm("Erase all posts and votes and go back to the demo data?")) return;
-  localStorage.removeItem(STORAGE_KEY);
+  if (!confirm("Erase all reports, votes and pledges and go back to the demo data?")) return;
+  localStorage.removeItem(GRAMS_KEY);
   localStorage.removeItem(VOTES_KEY);
+  localStorage.removeItem(PLEDGE_COUNTS_KEY);
+  localStorage.removeItem(MY_PLEDGES_KEY);
   grams = loadGrams();
   myVotes = [];
-  renderAll();
+  pledgeCounts = loadPledgeCounts();
+  myPledges = [];
+  renderReports();
+  renderPledges();
   showView("feed");
 }
 
 function init() {
   // Fill dropdowns
   fillSelect(document.getElementById("gram-category"), CATEGORIES);
-  fillSelect(document.getElementById("gram-hood"), HOODS);
-  fillSelect(document.getElementById("filter-category"), CATEGORIES, "All categories");
+  fillSelect(document.getElementById("gram-road"), ROADS);
+  fillSelect(document.getElementById("filter-category"), CATEGORIES, "All kinds");
+  SIM_ROADS.forEach((road, i) => {
+    document.getElementById("sim-road").add(new Option(road.name, i)); // value = position in SIM_ROADS
+  });
 
-  // Hook up events
+  // Reports
   document.getElementById("gram-form").addEventListener("submit", handleSubmit);
   document.getElementById("gram-text").addEventListener("input", updateCharCount);
   document.getElementById("search").addEventListener("input", renderFeed);
   document.getElementById("filter-category").addEventListener("change", renderFeed);
   document.getElementById("sort").addEventListener("change", renderFeed);
+  document.getElementById("cta-sim").addEventListener("click", () => showView("sim"));
+
+  // Simulator
+  document.getElementById("time-slider").max = SIM_ROADS[0].arrivals.length - 1; // last slot
+  document.getElementById("sim-road").addEventListener("change", renderSim);
+  document.getElementById("slider-carpool").addEventListener("input", renderSim);
+  document.getElementById("slider-active").addEventListener("input", renderSim);
+  document.getElementById("slider-shift").addEventListener("input", renderSim);
+  document.getElementById("sim-reset").addEventListener("click", resetSliders);
+  document.getElementById("time-slider").addEventListener("input", renderLanes);
+  document.getElementById("play-btn").addEventListener("click", togglePlay);
+
+  // Tabs and reset
   document.querySelectorAll(".tab").forEach((tab) =>
     tab.addEventListener("click", () => showView(tab.dataset.view))
   );
   document.getElementById("reset-btn").addEventListener("click", resetDemo);
 
-  renderGuide();
-  renderAll();
+  // Draw everything once
+  renderReports();
+  renderSim();
+  renderPledges();
+  renderFacts();
 }
 
 init();
