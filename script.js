@@ -1393,12 +1393,13 @@ function countTo(node, target, suffix) {
 
   const myTween = ++tweenCounter;  // a newer count on the same node cancels this one
   node.tween = myTween;
-  const start = performance.now();
+  let start = null;  // set on the first animation frame, so it uses the same clock as "now" below
   const duration = Math.min(1100, 300 + Math.abs(target - from) * 8); // big jumps take a bit longer
 
   function step(now) {
     if (node.tween !== myTween) return;
-    const t = Math.min(1, (now - start) / duration);  // goes from 0 to 1 over the duration
+    if (start === null) start = now;
+    const t = Math.max(0, Math.min(1, (now - start) / duration));  // goes from 0 to 1 over the duration (never below 0)
     const eased = 1 - Math.pow(1 - t, 3);             // fast at first, slow at the end
     node.textContent = Math.round(from + (target - from) * eased) + end;
     if (t < 1) requestAnimationFrame(step);
