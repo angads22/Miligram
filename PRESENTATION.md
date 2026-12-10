@@ -8,8 +8,10 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 
 ## Before you present (2 minutes)
 1. Open the live site on the device you'll present from. Hard-refresh with Ctrl+Shift+R so you have the latest version.
-2. Go to **Why?** and press **Reset demo data**, then confirm. This makes your screen match the numbers in this guide (Reports shows **Total weight reported: 260 mg**).
-3. Decide who explains the code. The slides say round 2 only needs **one** person who can explain it. That person reads `CODE-GUIDE.md`, section 8 (the simulator), twice.
+2. Open **Why?** and press **Reset demo data**, then confirm. This makes your screen match the numbers in this guide (Reports shows **Total weight reported: 260 mg**).
+3. Go back to **Home** (click the Miligram name at the top left). Start there.
+4. Make the window wide (a laptop screen or a projector). The phone and the car dashboard on Home look best wide.
+5. Decide who explains the code. The slides say round 2 only needs **one** person who can explain it. That person reads `CODE-GUIDE.md`, section 8 (the simulator) and section 12 (the road pictures), twice.
 
 ---
 
@@ -34,17 +36,18 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 *Does the solution work? How well has the team implemented its idea?*
 
 **Show a full loop, in this order:**
-1. **Reports:** post a gram, press **+1 mg** on another, then use search and **Heaviest first / Newest first**.
-2. **Hot Spots:** the weight is added up per road.
-3. **Simulator:** press a quick-fix button, then drag a slider by hand.
-4. **Pledge:** press **I pledge** and watch the total move.
-5. Refresh the page. Your report and pledge are still there.
+1. **Home:** the phone preview, the road that clears, and the car dashboard.
+2. **Reports:** post a gram, press **+1 mg** on another, then use search and **Heaviest first / Newest first**.
+3. **Hot Spots:** the weight is added up per road.
+4. **Simulator:** press a quick-fix button, then drag a slider by hand.
+5. **Pledge:** press **I pledge** and watch the total move.
+6. Refresh the page. Your report and pledge are still there.
 
 **Say:**
-- "It's three files with no libraries: HTML for structure, CSS for looks, JavaScript for the logic."
+- "It's three files with no libraries and nothing to download, not even fonts or pictures. Even the roads are drawn with code."
 - "Everything is saved in the browser's `localStorage`, so it survives a refresh."
 - "Anything a person types is shown as plain text, so nobody can inject code into the page."
-- "It works on a phone-sized screen too."
+- "It works on a phone-sized screen too, and if your device is set to reduce motion, the animations switch off."
 
 **Be honest about limits (this scores well, not badly):** "Reports are saved in each person's own browser. A real version needs a shared database so everyone sees the same reports."
 
@@ -53,10 +56,10 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 ## 3. Innovation & Creativity
 *Is the solution original, creative, or a meaningful improvement over existing alternatives?*
 
-**Show:** the **Why?** page, *How is this different from what exists?*
+**Show:** the **Home** page, *A map answers / Miligram answers*, then the **Why?** page, *How is this different from what exists?*
 
 **Say:**
-- "Navigation apps send *you* around a jam. That can just move it to another road."
+- "Maps and navigation apps send *you* around a jam. That can just move it to another road. We ask a different question: **how many cars have to change before there is no jam?**"
 - "A complaint form is one person's note. With +1 mg, neighbours add weight, so the town can see which problem affects the most people."
 - "Widening roads takes years. A small change by a few drivers helps right away, and it can be done alongside widening."
 - **The creative idea:** "A traffic jam isn't made by all the cars. It's made by the *extra* ones. In our Derry Rd model, only **300 of 5,990 cars, about 5%**, arrive over the road's limit, and those are the whole jam. That's why we call it *milligrams*: each car is tiny, but together they weigh a lot."
@@ -71,25 +74,28 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 
 | Time | Page | What to do and say |
 |---|---|---|
-| 0:00 – 0:45 | **Reports** | Read the three numbers in *The problem in Milton*. End with: "Roads take years to widen. Jams happen every morning." |
-| 0:45 – 1:15 | **Reports**, then **Hot Spots** | "Residents post a *gram* about a traffic problem and press +1 mg if it bugs them too. These are sample reports." Open **Hot Spots**: "The weight adds up per road, so the worst spots are obvious." |
-| 1:15 – 3:15 | **Simulator** | See the demo below. This is the centre of the presentation. |
-| 3:15 – 3:45 | **Pledge** | "A report only helps if people act. Pick one small change. The trips each pledge takes out of the jam add up." |
-| 3:45 – 4:15 | **Why?** | The comparison table, in one sentence per row. |
-| 4:15 – 5:00 | **Code** | Open `script.js` to the `simulate` function. See below. |
+| 0:00 – 0:45 | **Home** | "Every car is a milligram." Read the three big numbers: 5% of cars cause the jam, 86% less time stuck, 355 hours down to 50. Say: "These come from our Derry Rd model, and they're estimates." Point at the phone: "This is what Miligram would look like as an app." |
+| 0:45 – 1:15 | **Home**, scroll down | "Watch a jam disappear." The two roads play a morning: today (red line) and with 1 in 10 drivers walking, biking or taking the bus (green, flowing). Then the dark *In the car* section: "A concept of how it could show up on a car's dashboard. It's a concept render, not a real CarPlay app." |
+| 1:15 – 1:45 | **Reports**, then **Hot Spots** | Read the three numbers in *The problem in Milton*. "Roads take years to widen. Jams happen every morning." Post a gram, press +1 mg, open **Hot Spots**: "The weight adds up per road, so the worst spots are obvious. These are sample reports." |
+| 1:45 – 3:30 | **Simulator** | See the demo below. This is the centre of the presentation. |
+| 3:30 – 4:00 | **Pledge** | "A report only helps if people act. Pick one small change. The trips each pledge takes out of the jam add up." |
+| 4:00 – 4:20 | **Why?** | The comparison table, in one sentence per row. |
+| 4:20 – 5:00 | **Code** | Open `script.js` to the `simulate` function. See below. |
+
+If you're short on time, cut **Pledge** and **Why?** first. Never cut the Simulator.
 
 ### The simulator demo (Derry Rd, the first road in the list)
-1. Read the grey box: "Today, **300 of the 5990 cars (5%)** arrive over the road's limit. Those extra cars are the whole jam."
-2. Press **🚲 1 in 10 walk, bike or bus**. The headline reads: **"Only 10% fewer cars, but 86% less time stuck in traffic."**
+1. Read the line under the headline: "Today, **300 of the 5990 cars (5%)** arrive over the road's limit. Those extra cars are the whole jam."
+2. Press **1 in 10 walk, bike or bus**. The headline reads: **"Only 10% fewer cars, but 86% less time stuck in traffic."**
    - Total hours lost: **355 h → 50 h**
    - Longest wait: **10 min → 2 min**
    - Jam is gone by: **9:30 → 9:00**
-3. Press **🤝 1 in 10 share a ride**: **"Only 5% fewer cars, but 52% less time stuck in traffic."** Say: "Two people in one car means one car fewer, so 1 in 10 sharing is 5% fewer cars."
-4. Press **Play the morning** and watch the two roads side by side.
+3. Press **1 in 10 share a ride**: **"Only 5% fewer cars, but 52% less time stuck in traffic."** Say: "Two people in one car means one car fewer, so 1 in 10 sharing is 5% fewer cars."
+4. Press **Play the morning**. The two roads (today above, with changes below) show the line of cars growing, peaking, and clearing. The cars you see are the model's number drawn as pictures (one picture is 10 cars).
 5. Switch the road to **School drop-off zone**. Say: "A school gate is the same idea. Almost everyone arrives in the same half hour."
 
 ### The code (45 seconds)
-Say: "The whole model is six lines in the `simulate` function. We go through the morning in 15-minute slots. Cars arrive, the road lets a fixed number through, and whatever's left waits for the next slot. That leftover is the jam." Then point at:
+Say: "The model is one short function, `simulate`, and the idea is two lines. We go through the morning in 15-minute slots. Cars arrive, the road lets a fixed number through, and whatever's left waits for the next slot. That leftover is the jam." Then point at:
 
 ```js
 queue = queue + arrivals[i] - capacity;
@@ -98,10 +104,13 @@ if (queue < 0) queue = 0;
 
 Mention the worked example from `CODE-GUIDE.md`: in the 8:00 slot on Derry, 540 cars arrive and 450 get through, so 90 more join a line of 140, making 230. The line peaks at 300 and only clears in the 9:15 slot, so the jam outlasts the peak.
 
+Add: "The pictures don't make up traffic. The model decides how many cars wait, and the road canvas just draws that number."
+
 ### Justify the approach (say this near the end)
 - "We used a simple queue model so every line can be explained."
 - "The road numbers are our estimates. What's real is how a jam *reacts* to a small change."
 - "It leaves out route changes, crashes, light timing and people who start driving because the road clears."
+- "We built it so the Town, a school or a neighbourhood group could use it to decide where to ask for a small change. We haven't partnered with anyone."
 - "Next steps: a shared database and real traffic counts from Halton Region."
 
 ---
@@ -111,9 +120,12 @@ Mention the worked example from `CODE-GUIDE.md`: in the 8:00 slot on Derry, 540 
 - Don't say the simulator's capacity or arrival numbers are measured. They're estimates.
 - Don't say "20% of Milton's morning traffic is school traffic". The Metrolinx figure is for the Toronto region.
 - Don't say "this fixes traffic". Say "it shows how a small share of drivers can shrink a jam".
+- Don't say the car dashboard is a real CarPlay app. It's a **concept render** made with HTML and CSS. A real CarPlay app has to be a native iPhone app.
+- Don't say we partner with, or are endorsed by, the Town of Milton, Halton Region, a school, or any company. We aren't. The slides say nothing about partnering.
+- Don't say the roads on screen are live traffic. They draw the model's numbers.
 
 ## Who does what
 Fill this in before you go up:
 - Problem and facts (criterion 1): ______
-- Live demo, Reports to Pledge (criteria 2 and 4): ______
+- Live demo, Home to Pledge (criteria 2 and 4): ______
 - Simulator and code explanation (criteria 3 and 4): ______
