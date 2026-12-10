@@ -268,6 +268,86 @@ input[type="range"] {
 .btn.done { background: var(--green); }
 .pledge .btn { white-space: nowrap; }
 
+.pledge-buttons { display: flex; flex-direction: column; gap: 6px; }
+.btn.small { padding: 6px 12px; font-size: 0.85rem; }
+.tipping { border-left: 6px solid var(--brick); }
+.tipping p { margin: 0 0 12px; }
+.cta-pledge { margin-top: 14px; }
+
+/* ---------- Maps (drawn as SVG by drawBaseMap in script.js) ---------- */
+.map { width: 100%; height: auto; display: block; background: #f3efe4; border-radius: 10px; }
+.map-hint { margin: 0 0 10px; }
+.map-escarpment { fill: #d6e5da; }
+.map-escarpment-label { font-size: 10px; fill: var(--green); letter-spacing: 0.5px; }
+.map-road { stroke: #cfc7b6; stroke-width: 6; stroke-linecap: round; }
+.map-road.highway { stroke: #9aa39e; stroke-width: 11; }
+.map-label { font-size: 11px; fill: var(--muted); }
+.map-label.strong { font-weight: 700; fill: var(--ink); }
+.map-interchange { fill: white; stroke: #6b746f; stroke-width: 2; }
+.map-go { fill: var(--green); }
+
+/* Hot Spots pins: brick-red circles, bigger = more weight */
+.map-pin { cursor: pointer; }
+.map-pin circle { fill: var(--brick); fill-opacity: 0.82; stroke: white; stroke-width: 2; transition: r 0.4s ease; }
+.map-pin text { fill: white; font-size: 11px; font-weight: 800; pointer-events: none; }
+.map-pin:hover circle, .map-pin:focus circle { fill-opacity: 1; stroke: var(--ink); }
+.map-pin:focus { outline: none; }
+
+/* Simulator map: roads coloured by their wait (script.js sets the colour with waitColour) */
+.sim-shape { stroke-width: 9; stroke-linecap: round; cursor: pointer; }
+.sim-shape.selected { stroke-width: 15; }
+circle.sim-shape { stroke-width: 4; }
+.sim-badge { cursor: pointer; }
+.sim-badge rect { stroke: white; stroke-width: 2; }
+.sim-badge text { fill: white; font-size: 11px; font-weight: 800; pointer-events: none; }
+.wait-scale { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+.wait-scale-bar {
+  flex: 0 1 220px; height: 12px; border-radius: 999px;
+  /* the same hues waitColour() uses: green (0 min) to red (10+ min) */
+  background: linear-gradient(to right, hsl(140, 55%, 42%), hsl(75, 55%, 42%), hsl(10, 55%, 42%));
+}
+
+/* ---------- Simulator: scenario buttons ---------- */
+.preset-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset {
+  background: var(--green-light);
+  color: var(--green);
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit; font-weight: 600;
+  cursor: pointer;
+}
+.preset:hover { background: var(--green); color: white; }
+.preset-note:empty { display: none; }
+
+/* ---------- Simulator: "under the hood" equations ---------- */
+.math { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.math summary { cursor: pointer; font-weight: 600; color: var(--green); }
+.math-body { margin-top: 10px; }
+.math-title { font-weight: 700; margin: 14px 0 4px; }
+.eq { font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem; background: var(--cream); border-radius: 8px; padding: 6px 10px; margin: 0 0 6px; }
+.eq-row { margin: 2px 0; font-size: 0.92rem; }
+.vc-row { display: grid; grid-template-columns: 70px 1fr 44px; gap: 8px; align-items: center; margin: 6px 0; }
+.vc-name { font-size: 0.85rem; font-weight: 600; }
+.vc-track { position: relative; background: var(--green-light); border-radius: 999px; height: 14px; }
+.vc-bar { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+.vc-bar.before { background: var(--brick); }
+.vc-bar.after { background: var(--green); }
+.vc-limit { position: absolute; top: -4px; bottom: -4px; left: 66.67%; border-left: 2px dashed var(--ink); } /* 1.0 on a 0 to 1.5 scale */
+.subline { margin: 0 0 6px; font-weight: 600; }
+
+/* ---------- Dose card pop-up ---------- */
+.dose-dialog { border: none; border-radius: var(--radius); padding: 18px; max-width: 640px; width: calc(100% - 32px); }
+.dose-dialog::backdrop { background: rgba(31, 38, 35, 0.55); }
+.dose-dialog h3 { margin: 0 0 10px; color: var(--green); }
+.dose-canvas { width: 100%; height: auto; display: block; border-radius: 8px; }
+.dose-actions { display: flex; gap: 8px; margin-top: 12px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+
+.link-btn { background: none; border: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; margin-left: 8px; }
+.link-btn:hover { color: var(--brick); }
+
 .demo-note { background: #fff6dc; border: 1px solid #ecd9a0; border-radius: 10px; padding: 8px 12px; font-size: 0.85rem; margin: 0 0 14px; }
 
 .source { display: block; margin-top: 6px; color: var(--muted); font-size: 0.72rem; }
