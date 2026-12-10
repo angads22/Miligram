@@ -262,3 +262,14 @@ Runs once when the page loads: swaps the `data-icon` spans for icons, fills the 
 **Is the dose card's number real?** It's the simulator's estimate using our demo road numbers: one car fewer in the busiest 15 minutes, times the trips per week.
 
 **What would you build next?** A traffic data API with real counts (for example from Halton Region) for the starting numbers, phone location (with permission) so jams are found automatically, a shared database so everyone sees the same reports (and judges' phones could post live), a real street map, and a ranked list for the Town.
+
+## The walkthrough (section 16 of `script.js`)
+
+The small **▶ Walkthrough** button in the bottom corner opens a bar along the bottom of the screen that walks through the site in the same six steps, with the same times, as our pitch.
+
+- `WALK_STEPS` is the whole tour as data: for each step, when it starts (`at`), how long it gets (`seconds`), which page to open (`view`), which thing to point at (`spot`, an element id), and the words to show.
+- `openWalk()` shows the bar and `closeWalk()` hides it again. `goToStep(index)` is what **Back**, **Next** and the arrow keys call: it sets the step **and** jumps the clock to that step's start time.
+- `showStep()` does the walking: it calls the same `showView()` the tabs use, presses the real quick-fix button with `.click()` (so the simulator runs exactly as it does for a visitor), unfolds the equations panel, puts the gold ring (`.walk-spot`) around the spot and scrolls it to the middle of the screen with `scrollIntoView`.
+- The clock: `startWalk()` starts a `setInterval` that calls `tickWalk()` four times a second. `tickWalk()` works out the seconds from `performance.now()`, and when the clock reaches the next step's `at`, it moves on by itself. `drawWalkClock()` writes the time and the seconds left for this step.
+- It only drives the site. Nothing in the model changes because of it.
+
