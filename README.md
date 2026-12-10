@@ -43,3 +43,11 @@ You don't need to build anything. Open `index.html` in a browser.
 10. **init:** fills the dropdowns, connects the events, and draws the first screen.
 
 > The sample posts and guide facts are demo content. Check them before you present.
+
+## Questions the judges might ask
+- **Where is the data stored?** In the browser's `localStorage`. `save()` turns the array into text with `JSON.stringify`, and `loadGrams()` turns it back with `JSON.parse`.
+- **Why can't someone vote twice?** Each browser keeps a list called `myVotes`. If a gram's id is already in it, clicking again takes the vote back.
+- **How does sorting work?** `sort((a, b) => b.weight - a.weight)`. When the result is positive, `b` goes before `a`, so the heaviest gram ends up first.
+- **How are the bars drawn?** Each bar is just a `div`. Its width is `value / max * 100` percent, so the heaviest group fills the whole track.
+- **Why `textContent` and not `innerHTML`?** With `textContent`, anything someone types is shown as plain text, so they can't sneak code into the page.
+- **What would you add next?** A real shared database so everyone sees the same grams. Right now each browser only sees its own. After that, the ideas in `IDEAS.md`.
