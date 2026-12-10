@@ -6,7 +6,8 @@
    that push a road over its limit. So small changes by a few
    people can fix it.
 
-   What the site does (six pages):
+   What the site does (seven pages):
+   0. Home:      the landing page: big numbers, a phone preview, animated roads, a dashboard concept.
    1. Reports:   people post traffic problems ("grams") and add weight (+1 mg).
    2. Hot Spots: the weight is added up per road, on charts and on a map of Milton.
    3. Simulator: shows what happens when a few drivers change their trip,
@@ -267,8 +268,8 @@ function isValidGram(g) {
   return Boolean(g) &&
     typeof g.id === "string" &&
     typeof g.text === "string" &&
-    typeof g.category === "string" &&
-    typeof g.road === "string" &&
+    CATEGORIES.includes(g.category) &&   // a made-up category or road would show up as a broken bar
+    ROADS.includes(g.road) &&
     Number.isFinite(g.weight) &&
     Number.isFinite(g.createdAt);
 }
@@ -304,7 +305,7 @@ function loadPledgeCounts() {
   const saved = readSaved(PLEDGE_COUNTS_KEY, {});
   PLEDGES.forEach((p) => {
     counts[p.id] = SEED_PLEDGE_COUNTS[p.id];
-    if (saved && typeof saved[p.id] === "number") counts[p.id] = saved[p.id];
+    if (saved && Number.isInteger(saved[p.id]) && saved[p.id] >= 0) counts[p.id] = saved[p.id]; // a whole number, not negative
   });
   return counts;
 }
@@ -316,6 +317,8 @@ function loadList(key) {
   return [];
 }
 
+let saveWarned = false; // so the warning shows only once
+
 function save() {
   try {
     localStorage.setItem(GRAMS_KEY, JSON.stringify(grams));
@@ -323,7 +326,12 @@ function save() {
     localStorage.setItem(PLEDGE_COUNTS_KEY, JSON.stringify(pledgeCounts));
     localStorage.setItem(MY_PLEDGES_KEY, JSON.stringify(myPledges));
   } catch (error) {
-    // Storage is blocked or full. The site still works, it just won't remember after a refresh.
+    // Storage is blocked or full. The site still works, it just won't remember after a refresh,
+    // so say so once instead of losing the user's post without a word.
+    if (!saveWarned) {
+      saveWarned = true;
+      alert("This browser would not let us save. Your reports and pledges will be lost when you refresh.");
+    }
   }
 }
 
@@ -445,6 +453,7 @@ function renderFeed() {
   // Show the "no reports" message only when nothing matched
   const emptyMsg = document.getElementById("empty-msg");
   if (visible.length === 0) {
+    emptyMsg.textContent = grams.length === 0 ? "No reports yet. Post the first one above." : "No reports match your search or filter.";
     emptyMsg.classList.remove("hidden");
   } else {
     emptyMsg.classList.add("hidden");
@@ -549,6 +558,8 @@ function handleSubmit(event) {
   document.getElementById("search").value = "";    // newest first,
   document.getElementById("filter-category").value = ""; // with no search or filter hiding it
   renderReports();
+  // On a phone the list starts below the form, so bring the new report into view
+  document.getElementById("gram-list").firstElementChild.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
 }
 
 function updateCharCount() {
@@ -562,7 +573,7 @@ function updateCharCount() {
 // Add up weight per group. key is "road" or "category".
 // Returns a list like [{ label: "Derry Rd", value: 76 }, ...], heaviest first.
 function weightBy(key) {
-  const totals = {}; // e.g. { "Derry Rd": 76, "Main St": 39 }
+  const totals = Object.create(null); // e.g. { "Derry Rd": 76, "Main St": 39 } (no built-in keys like "constructor")
   grams.forEach((g) => {
     const group = g[key];
     if (totals[group] === undefined) totals[group] = 0;
@@ -582,6 +593,7 @@ function weightBy(key) {
 function renderChart(containerId, rows, icons) {
   const container = document.getElementById(containerId);
   container.innerHTML = "";
+  if (rows.length === 0) { container.textContent = "No reports yet."; return; }
 
   const max = biggest(rows.map((r) => r.value));
 
@@ -729,6 +741,7 @@ function applyChanges(road, carpool, active, shift) {
     fewerCars.push(cars);
   });
 
+  // Example: Derry at 8:00 has 540 cars and room for 450. Shifting 25% moves 135 cars: 67.5 go to 7:30 and 67.5 to 8:30.
   // Step 2: in every slot that is over the limit TODAY, some drivers move their trip
   // 30 minutes away (SHIFT_SLOTS slots). Half go earlier and half go later.
   // (Some may land in another busy slot, which is why shifting helps less than removing cars.)
@@ -744,6 +757,17 @@ function applyChanges(road, carpool, active, shift) {
     }
   }
   return result;
+}
+
+// The tipping point: the smallest share of drivers who would have to walk, bike or take the bus
+// for the jam to disappear completely. We simply try 0%, 1%, 2% ... until no line is left.
+function tippingPoint(road) {
+  for (let percent = 0; percent <= 100; percent++) {
+    const arrivals = applyChanges(road, 0, percent, 0);
+    const queues = simulate(arrivals, road.capacity);
+    if (jamClearMinute(queues, arrivals, road.capacity) === null) return percent; // null means "no jam"
+  }
+  return 100;
 }
 
 // How many cars arrive over the limit? In every slot where more cars arrive than the road
@@ -871,6 +895,8 @@ function renderSim() {
   // The key insight: only a small share of the cars is "extra"
   const extraCars = Math.round(carsOverLimit(road.arrivals, road.capacity));
   const extraPercent = Math.round(extraCars / carsBefore * 100);
+  const tip = tippingPoint(road);
+  setText("sim-tipping", tip === 0 ? "" : "To make the jam disappear completely, about " + tip + "% of drivers (1 in " + Math.round(100 / tip) + ") would need to walk, bike or take the bus.");
   if (extraCars === 0) {
     setText("sim-excess", "Today this road never goes over its limit, so there is no jam to fix.");
   } else {
@@ -1136,6 +1162,8 @@ function applyPreset(button) {
   document.getElementById("slider-shift").value = button.dataset.shift;
   setText("scenario-note", ""); // a Milton scenario's description no longer matches the sliders
   renderSim();
+  // The answer sits further down the page, so scroll it into view (the sliders stay on screen)
+  document.getElementById("sim-headline").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
 }
 
 function resetSliders() {
@@ -1186,7 +1214,7 @@ function renderPledges() {
     info.append(
       iconText("h3", "", p.icon, p.title),
       el("p", "", p.why),
-      el("p", "muted", count + " people pledged · " + count * p.tripsPerWeek + " trips a week")
+      el("p", "muted", count + " pledged (sample) · " + count * p.tripsPerWeek + (count * p.tripsPerWeek === 1 ? " trip a week" : " trips a week"))
     );
 
     const buttons = el("div", "pledge-buttons");
@@ -1351,6 +1379,7 @@ function renderFacts() {
     front.append(big, el("h4", "", card.title));
 
     const back = el("div", "face back", card.back);
+    back.prepend(el("h4", "", card.title));   // repeat the title so the back makes sense on its own
     if (card.source) back.appendChild(el("small", "source", "Source: " + card.source));
 
     const inner = el("div", "flip-inner");
@@ -1386,13 +1415,13 @@ function countTo(node, target, suffix) {
   const end = suffix || "";
   const from = Number(node.dataset.value) || 0; // the number is showing this right now
   node.dataset.value = target;
+  const myTween = ++tweenCounter;  // a newer count on the same node cancels the older one
+  node.tween = myTween;
   if (reducedMotion || from === target) {
     node.textContent = target + end;
     return;
   }
 
-  const myTween = ++tweenCounter;  // a newer count on the same node cancels this one
-  node.tween = myTween;
   let start = null;  // set on the first animation frame, so it uses the same clock as "now" below
   const duration = Math.min(1100, 300 + Math.abs(target - from) * 8); // big jumps take a bit longer
 
@@ -1426,7 +1455,7 @@ function growBars(box) {
 // Fade things in as they scroll into view. We add the "reveal" class here instead of in the
 // HTML, so if this code ever failed the page would still be fully visible.
 function setupReveal() {
-  const items = document.querySelectorAll(".hero, .card, .section-head, .road-card, .step, .versus-card, .points li, .dash-wrap");
+  const items = document.querySelectorAll(".hero, .card, .section-head, .road-card, .step, .road-step, .versus-card, .points li, .dash-wrap");
   if (reducedMotion || !("IntersectionObserver" in window)) return;
 
   const watcher = new IntersectionObserver((entries) => {
@@ -1519,7 +1548,7 @@ function layoutRoad(road) {
   road.stopX = width - 64;                          // where the front car waits
   // Shrink the cars if the longest line would not fit (the cars sit in two lanes)
   const rows = Math.ceil(road.maxCars / 2);
-  road.scale = Math.min(1, (road.stopX - 24) / (rows * CAR_SPACING));
+  road.scale = Math.max(0.2, Math.min(1, (road.stopX - 24) / (rows * CAR_SPACING))); // never tiny or negative
   road.spacing = CAR_SPACING * road.scale;
   return true;
 }
@@ -1569,6 +1598,8 @@ function updateRoad(road, dt) {
   for (let lane = 0; lane < 2; lane++) {
     const want = lane === 0 ? Math.ceil(road.waiting / 2) : Math.floor(road.waiting / 2);
     // The cars waiting in this lane, front car first (the one with the biggest x)
+    // "line" is a copy of this lane's waiting cars, so line.shift() only edits the copy.
+    // Setting leaving = true (just below) is what makes a car drive off.
     const line = road.cars.filter((c) => c.lane === lane && !c.leaving).sort((a, b) => b.x - a.x);
 
     if (tick && line.length < want) road.cars.push(newCar(road, lane, -half)); // a car arrives from the left
@@ -1592,7 +1623,7 @@ function updateRoad(road, dt) {
   road.cars = road.cars.filter((car) => car.x < road.width + CAR_LENGTH);
 
   // No line at all? Let a few cars drive straight through so the road looks alive.
-  if (road.waiting === 0) {
+  if (road.waiting === 0 && !road.cars.some((car) => !car.leaving)) { // ...and nobody is still standing in line
     road.flowTimer -= dt;
     if (road.flowTimer <= 0) {
       const car = newCar(road, Math.floor(Math.random() * 2), -half);
@@ -1675,68 +1706,303 @@ function drawRoad(road) {
   road.cars.forEach((car) => drawCar(ctx, car, road));
 }
 
-// Soft glowing circles that drift across the dark Home stage, like headlights at night.
-// Each light remembers where it is as a share of the width and height (0 = left/top, 1 = right/bottom).
-const lights = [];
+// The Home night road: a road at night, drawn in perspective, as if a camera were gliding
+// forward just above the centre line. On the left, traffic comes toward us (white headlights).
+// On the right, the cars going our way are stuck in a jam (red brake lights) and we glide past them.
+// This one is a picture to set the scene, not the model.
+const NIGHT_NEAR = 0.6;   // anything closer than this is behind the camera
+const NIGHT_FAR = 60;     // how far away the road goes
+const JAM_GAP = 1.7;      // the space each car takes up in the jam
+const JAM_CARS = 36;      // cars in each jammed lane
+const GLIDE = 2.4;        // how fast the camera glides forward (distance every second)
+const DASH_GAP = 2.6;     // one lane dash plus the space after it
+const LAMP_GAP = 7;       // the distance from one street lamp to the next
+const night = {
+  cars: [],        // every car on the night road
+  dots: [],        // fixed random spots for the stars and the town lights
+  rain: [],        // the raindrops
+  backdrop: null,  // everything that never moves, painted once (sky, hills, road surface)
+  time: 0,         // seconds since the page opened
+  travel: 0,       // how far the camera has glided so far
+};
 
-function createLights() {
-  for (let i = 0; i < 26; i++) {
-    lights.push({
-      x: Math.random(),
-      y: 0.15 + Math.random() * 0.8,
-      size: 16 + Math.random() * 54,              // radius in pixels
-      speed: 0.004 + Math.random() * 0.012,       // share of the width it drifts every second
-      warm: Math.random() < 0.7,                  // mostly gold, some cool white
-      glow: 0.05 + Math.random() * 0.14,          // how bright it is
+// A soft round glow, painted once and reused for every lamp. Much faster than a new gradient per light.
+function makeGlow(rgb) {
+  const sprite = document.createElement("canvas");
+  sprite.width = 64;
+  sprite.height = 64;
+  const ctx = sprite.getContext("2d");
+  const fade = ctx.createRadialGradient(32, 32, 0, 32, 32, 32); // bright in the middle, fading out
+  fade.addColorStop(0, "rgba(" + rgb + ", 1)");
+  fade.addColorStop(0.22, "rgba(" + rgb + ", 0.5)");
+  fade.addColorStop(1, "rgba(" + rgb + ", 0)");
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, 64, 64);
+  return sprite;
+}
+
+function createNightRoad() {
+  night.white = makeGlow("255, 240, 212");  // headlights
+  night.red = makeGlow("255, 46, 34");      // tail lights
+  night.amber = makeGlow("255, 184, 104");  // street lamps
+  for (let i = 0; i < 150; i++) night.dots.push({ x: Math.random(), y: Math.random(), size: Math.random() });
+  for (let i = 0; i < 90; i++) night.rain.push({ x: Math.random() * 1.2, y: Math.random(), speed: 0.9 + Math.random() * 0.9 });
+
+  // Left side: two lanes coming toward us. Every car in a lane has the same speed, so they never bump.
+  [-1.65, -0.6].forEach((lane, index) => {
+    let distance = 3 + Math.random() * 6;
+    while (distance < NIGHT_FAR) {
+      night.cars.push({ lane: lane, distance: distance, speed: index === 0 ? 5 : 7.5, away: false });
+      distance += 6 + Math.random() * 9;
+    }
+  });
+  // Right side: two lanes going our way, bumper to bumper.
+  [0.6, 1.65].forEach((lane, index) => {
+    for (let i = 0; i < JAM_CARS; i++) {
+      night.cars.push({ lane: lane, distance: NIGHT_NEAR + i * JAM_GAP + index * 0.8, speed: 0, away: true, beat: index * 1.9 });
+    }
+  });
+}
+
+// Perspective: turn a spot on the road into a spot on the screen.
+// lane = how far left (-) or right (+) of the middle of the road. distance = how far away it is.
+// Something twice as far away is drawn half as big, and half as far below the horizon.
+function project(lane, distance) {
+  const scale = 1 / distance;
+  return {
+    x: night.vanishX + lane * night.laneWidth * scale,
+    y: night.horizon + night.depth * scale,
+    scale: scale,
+  };
+}
+
+// Paint one strip of the road between two lane positions, from a near distance to a far one.
+function paintStrip(ctx, laneA, laneB, near, far, colour) {
+  const a = project(laneA, near);
+  const b = project(laneB, near);
+  const c = project(laneB, far);
+  const d = project(laneA, far);
+  ctx.fillStyle = colour;
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.lineTo(c.x, c.y);
+  ctx.lineTo(d.x, d.y);
+  ctx.fill();
+}
+
+// Paint everything that never changes onto a spare canvas, once. Each frame just copies it.
+function paintBackdrop() {
+  const w = night.width;
+  const h = night.height;
+  const horizon = night.horizon;
+  night.backdrop = document.createElement("canvas");
+  night.backdrop.width = w;
+  night.backdrop.height = h;
+  const ctx = night.backdrop.getContext("2d");
+
+  // 1. The sky: almost black at the top, with the warm glow of the town along the horizon.
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, "#04070b");
+  sky.addColorStop(0.65, "#0a141e");
+  sky.addColorStop(1, "#33261a");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, horizon);
+  night.dots.slice(0, 90).forEach((star) => {
+    ctx.fillStyle = "rgba(255, 255, 255, " + (0.12 + star.size * 0.45) + ")";
+    ctx.fillRect(star.x * w, star.y * horizon * 0.7, 1 + star.size, 1 + star.size);
+  });
+
+  // 2. The Niagara Escarpment: the long ridge behind Milton, as a dark outline against the sky.
+  ctx.fillStyle = "#070b0c";
+  ctx.beginPath();
+  ctx.moveTo(0, horizon);
+  for (let x = 0; x <= w + 8; x += 8) {
+    const ridge = 0.05 + 0.022 * Math.sin(x * 0.0031 + 1.2) + 0.006 * Math.sin(x * 0.019);
+    ctx.lineTo(x, horizon - ridge * h);
+  }
+  ctx.lineTo(w + 8, horizon);
+  ctx.fill();
+
+  // 3. The dark ground on both sides, then the lights of the town sitting on the horizon.
+  ctx.fillStyle = "#060908";
+  ctx.fillRect(0, horizon, w, h - horizon);
+  ctx.globalCompositeOperation = "lighter"; // "lighter" adds light on top of light, so glows build up
+  night.dots.slice(90).forEach((lamp) => {
+    const radius = 2 + lamp.size * 5;
+    ctx.globalAlpha = 0.2 + lamp.size * 0.5;
+    ctx.drawImage(lamp.size > 0.45 ? night.amber : night.white, lamp.x * w - radius, horizon - lamp.y * 0.022 * h - radius, radius * 2, radius * 2);
+  });
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+
+  // 4. The road: wet asphalt, white edge lines and a double yellow centre line.
+  //    (These lines run the whole way, so they look the same while the camera moves.)
+  const asphalt = ctx.createLinearGradient(0, horizon, 0, h);
+  asphalt.addColorStop(0, "#0c1110");
+  asphalt.addColorStop(1, "#181f1e");
+  paintStrip(ctx, -2.45, 2.45, NIGHT_NEAR, 600, asphalt);
+  paintStrip(ctx, -2.32, -2.26, NIGHT_NEAR, 600, "rgba(255, 255, 255, 0.34)");
+  paintStrip(ctx, 2.26, 2.32, NIGHT_NEAR, 600, "rgba(255, 255, 255, 0.34)");
+  paintStrip(ctx, -0.07, -0.04, NIGHT_NEAR, 600, "rgba(226, 176, 62, 0.5)");
+  paintStrip(ctx, 0.04, 0.07, NIGHT_NEAR, 600, "rgba(226, 176, 62, 0.5)");
+}
+
+// The things that slide toward the camera as it glides forward: the lane dashes and the street lamps.
+// "night.travel % DASH_GAP" is how far we are into the current dash, so the pattern repeats smoothly.
+function drawRoadside(ctx) {
+  const dashShift = night.travel % DASH_GAP;
+  for (let far = NIGHT_NEAR + DASH_GAP - dashShift; far < NIGHT_FAR; far += DASH_GAP) {
+    const near = Math.max(NIGHT_NEAR, far - 1);            // each dash is 1 long
+    paintStrip(ctx, -1.15, -1.1, near, far, "rgba(255, 255, 255, 0.42)");
+    paintStrip(ctx, 1.1, 1.15, near, far, "rgba(255, 255, 255, 0.42)");
+  }
+
+  // Street lamps, far ones first: a post, an arm over the road, a glow, and a pool of light below.
+  const lampShift = night.travel % LAMP_GAP;
+  for (let distance = 0.45 + LAMP_GAP * 8 - lampShift; distance > 0.45; distance -= LAMP_GAP) {
+    [-2.9, 2.9].forEach((lane) => {
+      const foot = project(lane, distance);
+      const tall = night.laneWidth * 2.3 * foot.scale;                        // height of the post on screen
+      const reach = (lane < 0 ? 1 : -1) * night.laneWidth * 0.8 * foot.scale; // the arm points at the road
+      ctx.strokeStyle = "#1a2120";
+      ctx.lineWidth = Math.max(1, 7 * foot.scale);
+      ctx.beginPath();
+      ctx.moveTo(foot.x, foot.y);
+      ctx.lineTo(foot.x, foot.y - tall);
+      ctx.lineTo(foot.x + reach, foot.y - tall);
+      ctx.stroke();
+      ctx.globalCompositeOperation = "lighter";
+      const glow = Math.max(3, night.laneWidth * 0.3 * foot.scale);
+      ctx.drawImage(night.amber, foot.x + reach - glow, foot.y - tall - glow, glow * 2, glow * 2);
+      const pool = project(lane * 0.5, distance);                             // where its light lands
+      const poolWide = night.laneWidth * 3.4 * foot.scale;
+      const poolTall = poolWide * Math.min(0.9, night.depth / (distance * night.laneWidth)) * 0.7; // flatter far away
+      ctx.globalAlpha = 0.1;
+      ctx.drawImage(night.amber, pool.x - poolWide / 2, pool.y - poolTall / 2, poolWide, poolTall);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
     });
   }
 }
 
-function drawLights(dt) {
-  const canvas = document.getElementById("bokeh");
+// One car at night: a dark shape, two lamps, and their reflection on the wet road.
+function drawNightCar(ctx, car) {
+  const spot = project(car.lane, car.distance);        // where its wheels touch the road
+  const wide = night.laneWidth * 0.56 * spot.scale;    // how wide the car looks from here
+  const tall = wide * 0.66;
+  const left = spot.x - wide / 2;
+
+  ctx.fillStyle = "#090d0d";
+  ctx.fillRect(left, spot.y - tall * 0.6, wide, tall * 0.56);                    // the body
+  ctx.fillRect(left + wide * 0.11, spot.y - tall, wide * 0.78, tall * 0.45);     // the cabin on top
+  ctx.fillStyle = "#17212a";
+  ctx.fillRect(left + wide * 0.17, spot.y - tall * 0.93, wide * 0.66, tall * 0.3); // the window
+
+  const sprite = car.away ? night.red : night.white;
+  const bright = car.away ? (car.braking ? 1 : 0.5) : 1;       // brake lights are brighter than tail lights
+  const lampY = spot.y - tall * (car.away ? 0.44 : 0.3);
+  const glow = Math.max(2.2, wide * (car.away ? (car.braking ? 0.46 : 0.36) : 0.62));
+  ctx.globalCompositeOperation = "lighter";
+  [left + wide * 0.13, left + wide * 0.87].forEach((lampX) => {
+    ctx.globalAlpha = bright;
+    ctx.drawImage(sprite, lampX - glow, lampY - glow, glow * 2, glow * 2);      // the lamp
+    ctx.globalAlpha = bright * 0.3;
+    ctx.drawImage(sprite, lampX - glow * 0.5, spot.y, glow, glow * 3.4);        // its reflection, stretched down the wet road
+    if (!car.away) {
+      ctx.globalAlpha = 0.5;
+      ctx.drawImage(sprite, lampX - glow * 2.6, lampY - glow * 0.1, glow * 5.2, glow * 0.2); // a thin flare, like a camera lens
+    }
+  });
+  if (!car.away) {                                              // the pool of light headlights throw ahead
+    ctx.globalAlpha = 0.12;
+    ctx.drawImage(sprite, spot.x - wide * 1.4, spot.y - wide * 0.1, wide * 2.8, wide * 1.7);
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+}
+
+// Rain: thin streaks falling across the whole picture, pushed a little to the left by the wind.
+function drawRain(ctx, dt) {
+  ctx.strokeStyle = "rgba(190, 215, 255, 0.13)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();                                 // one path for every drop, then a single stroke: fast
+  night.rain.forEach((drop) => {
+    drop.y += drop.speed * dt;
+    if (drop.y > 1.1) { drop.y = -0.1; drop.x = Math.random() * 1.2; } // fell off the bottom: start again at the top
+    const x = drop.x * night.width - drop.y * night.height * 0.16;
+    const y = drop.y * night.height;
+    const length = 12 + drop.speed * 14;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - length * 0.16, y + length);
+  });
+  ctx.stroke();
+}
+
+function drawNightRoad(dt) {
+  const canvas = document.getElementById("night-road");
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
-  if (width === 0) return;                        // the Home page is hidden right now
-  const dpr = window.devicePixelRatio || 1;
-  if (canvas.width !== Math.round(width * dpr)) {
-    canvas.width = Math.round(width * dpr);
-    canvas.height = Math.round(height * dpr);
+  if (width === 0) return;                         // the Home page is hidden right now
+  if (canvas.width !== width || canvas.height !== height || !night.backdrop) {
+    canvas.width = width;                          // normal (not high) resolution: a page-sized canvas is slow on phones
+    canvas.height = height;
+    night.width = width;
+    night.height = height;
+    // The horizon is the line where the road meets the sky. On narrow screens the words are stacked
+    // on top of the phone, so the road starts lower down, below the words.
+    night.horizon = Math.round(height * (window.innerWidth <= 980 ? 0.66 : 0.4));
+    night.depth = height - night.horizon;          // the screen space between the horizon and the bottom edge
+    night.vanishX = width * 0.56;                  // the point every lane runs toward
+    night.laneWidth = Math.max(width * 0.19, 170); // how wide one lane looks right under the camera
+    paintBackdrop();
   }
+  night.time += dt;
+  night.travel += GLIDE * dt;                      // the camera glides forward a little every frame
   const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, width, height);
-  ctx.globalCompositeOperation = "lighter";       // overlapping lights add up and glow brighter
+  ctx.drawImage(night.backdrop, 0, 0);
+  drawRoadside(ctx);
 
-  lights.forEach((light) => {
-    light.x += light.speed * dt;
-    if (light.x > 1.1) light.x = -0.1;            // drifted off the right edge: come back on the left
-    const x = light.x * width;
-    const y = light.y * height;
-    const rgb = light.warm ? "255, 214, 140" : "200, 230, 255";
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, light.size); // bright in the middle, fading out
-    glow.addColorStop(0, "rgba(" + rgb + ", " + light.glow + ")");
-    glow.addColorStop(1, "rgba(" + rgb + ", 0)");
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(x, y, light.size, 0, Math.PI * 2);
-    ctx.fill();
+  const jamLength = JAM_CARS * JAM_GAP;
+  night.cars.forEach((car) => {
+    if (car.away) {
+      // Stop and go: the lane creeps forward, stops, then creeps again. We glide faster than it creeps,
+      // so every car slides toward us and passes under the camera.
+      const creep = Math.max(0, Math.sin(night.time * 0.8 + car.beat));
+      car.speed = 1.6 * creep * creep;
+      car.distance += (car.speed - GLIDE) * dt;
+      if (car.distance < NIGHT_NEAR) car.distance += jamLength;   // passed under the camera: join the far end of the queue
+      // Brake lights ripple back through the queue, the way a real stop-and-go wave does.
+      car.braking = Math.sin(night.time * 2.4 + (car.distance + night.travel) * 0.55 + car.beat) > 0;
+    } else {
+      car.distance -= (car.speed + GLIDE) * dt;                   // they drive toward us while we glide toward them
+      if (car.distance < NIGHT_NEAR) car.distance += NIGHT_FAR;   // passed under the camera: come back at the horizon
+    }
   });
-  ctx.globalCompositeOperation = "source-over";
+  night.cars.sort((a, b) => b.distance - a.distance); // far cars first, so near cars are drawn on top of them
+  night.cars.forEach((car) => drawNightCar(ctx, car));
+  drawRain(ctx, dt);
 }
 
 // The animation loop. The browser calls this before every screen refresh.
 let lastFrame = 0;
+// Is any part of this element on the screen right now?
+function onScreen(element) {
+  const box = element.getBoundingClientRect();
+  return box.bottom > 0 && box.top < window.innerHeight;
+}
+
 function animateRoads(now) {
+  requestAnimationFrame(animateRoads); // schedule the next picture first, so one error can not stop the animation
   const dt = Math.min(0.05, (now - lastFrame) / 1000); // seconds since the last picture (at most 0.05)
   lastFrame = now;
-  if (activeView === "home") drawLights(dt);
+  if (activeView === "home" && onScreen(document.getElementById("night-road"))) drawNightRoad(dt); // no work for a road nobody can see
   roads.forEach((road) => {
     if (road.view !== activeView) return;  // only the roads on the page you are looking at
     if (!layoutRoad(road)) return;
     updateRoad(road, dt);
     drawRoad(road);
   });
-  requestAnimationFrame(animateRoads);
 }
 
 
@@ -1766,7 +2032,9 @@ function computeHome() {
     cut: Math.round((hoursBefore - hoursAfter) / hoursBefore * 100),
     before: Math.round(hoursBefore),
     after: Math.round(hoursAfter),
+    tipping: tippingPoint(road),
   };
+  setText("home-tipping", "about " + homeNumbers.tipping + "% of drivers (1 in " + Math.round(100 / homeNumbers.tipping) + ")");
 }
 
 // Count the four big numbers up from zero
@@ -1805,15 +2073,17 @@ function updateCarPlay(slot) {
 
   setText("cp-time", slotTime(slot));
   setText("cp-count", waitingText(homeBefore[slot]));
-  setText("cp-delay", delayNow < 1 ? "No delay" : "+" + Math.round(delayNow) + " min");
+  const cars = homeBefore[slot];
+  const delayText = cars < 1 ? "No delay" : delayNow < 1 ? "Under 1 min" : "+" + Math.round(delayNow) + " min";
+  setText("cp-delay", delayText);
   setText("cp-cut", homeNumbers.cut + "% less time stuck");
-  setText("cp-meter-label", delayNow < 1 ? "No delay" : Math.round(delayNow) + " min");
+  setText("cp-meter-label", cars < 1 ? "No delay" : delayNow < 1 ? "Under 1 min" : Math.round(delayNow) + " min");
   document.getElementById("cp-meter-fill").style.width = Math.min(100, delayNow / 12 * 100) + "%"; // full bar = 12 minutes
 
   if (saved >= 1) {
     setText("cp-tip-title", "Leave 30 minutes later");
     setText("cp-tip-sub", "Saves about " + saved + " min on Derry Rd.");
-  } else if (delayNow >= 1) {
+  } else if (cars >= 1) {
     setText("cp-tip-title", "Share a ride or take the bus");
     setText("cp-tip-sub", "Fewer cars means a shorter line.");
   } else {
@@ -1822,12 +2092,16 @@ function updateCarPlay(slot) {
   }
 }
 
-// The dashboard is drawn 820 pixels wide. On a smaller screen we shrink the whole picture to fit.
+// The dashboard is drawn at a fixed width: 820 pixels, or a narrower, stacked 400 pixels on a phone
+// (style.css decides). If the screen is still smaller, we shrink the whole picture to fit.
 function fitCarPlay() {
   const wrap = document.getElementById("dash-wrap");
+  const dash = wrap.querySelector(".dash");
   const width = wrap.clientWidth;
   if (width === 0) return;                         // the Home page is hidden right now
-  wrap.style.setProperty("--dash-scale", Math.min(1, width / 820));
+  const scale = Math.min(1, width / dash.offsetWidth);
+  wrap.style.setProperty("--dash-scale", scale);
+  wrap.style.height = dash.offsetHeight * scale + "px"; // shrink the box too, so there is no empty gap
 }
 
 function startHome() {
@@ -1856,7 +2130,7 @@ function renderPhone() {
   // Screen 0: the three heaviest reports
   const reports = document.getElementById("screen-0");
   reports.innerHTML = "";
-  reports.appendChild(el("p", "m-title", "Heaviest reports"));
+  reports.appendChild(el("p", "m-title", "Sample reports"));
   grams.slice().sort((a, b) => b.weight - a.weight).slice(0, 3).forEach((g) => {
     const weight = el("div", "m-weight", g.weight);
     weight.appendChild(el("small", "", "mg"));
@@ -1870,7 +2144,7 @@ function renderPhone() {
   // Screen 1: the roads with the most weight
   const spots = document.getElementById("screen-1");
   spots.innerHTML = "";
-  spots.appendChild(el("p", "m-title", "Where the weight piles up"));
+  spots.appendChild(el("p", "m-title", "Sample hot spots"));
   const rows = weightBy("road").slice(0, 5);
   const max = biggest(rows.map((r) => r.value));
   rows.forEach((r) => {
@@ -1929,14 +2203,15 @@ function stopPhone() {
 const VIEWS = ["home", "sim", "feed", "spots", "pledge", "facts", "about"];
 
 function showView(name) {
-  if (!VIEWS.includes(name)) name = "home";
+  const unknown = !VIEWS.includes(name);   // a made-up address like #nonsense is corrected to Home
+  if (unknown) name = "home";
   activeView = name;
 
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-  document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach((t) => { t.classList.remove("active"); t.removeAttribute("aria-current"); });
   document.getElementById("view-" + name).classList.add("active");
   document.querySelectorAll(".tab").forEach((t) => {
-    if (t.dataset.view === name) t.classList.add("active");
+    if (t.dataset.view === name) { t.classList.add("active"); t.setAttribute("aria-current", "page"); }
   });
   movePill();
 
@@ -1945,13 +2220,17 @@ function showView(name) {
   if (name !== "home") { stopHome(); stopPhone(); }
 
   // ...and start what belongs to this page
-  if (name === "home") { fitCarPlay(); startHome(); startPhone(); if (reducedMotion) drawLights(0); }
+  if (name === "home") { fitCarPlay(); startHome(); startPhone(); if (reducedMotion) drawNightRoad(0); }
   if (name === "sim") riseSimChart();
   if (name === "spots") growBars(document.getElementById("view-spots"));
   if (name === "pledge") growBars(document.getElementById("view-pledge"));
   if (reducedMotion) roads.forEach(showRoadNow);
 
-  try { history.replaceState(null, "", "#" + name); } catch (error) { /* some browsers block this: fine */ }
+  // Each page gets its own history entry, so the browser Back button moves between pages.
+  // (A corrected address replaces the entry instead, so Back is never stuck.)
+  try {
+    if (window.location.hash !== "#" + name) history[unknown ? "replaceState" : "pushState"](null, "", "#" + name);
+  } catch (error) { /* some browsers block this: fine */ }
   window.scrollTo(0, 0);
 }
 
@@ -1973,12 +2252,15 @@ function resetDemo() {
   myVotes = [];
   pledgeCounts = loadPledgeCounts();
   myPledges = [];
-  document.getElementById("search").value = "";
+  document.getElementById("search").value = "";            // a leftover search or filter would hide the reports
+  document.getElementById("filter-category").value = "";
+  document.getElementById("sort").value = "weight";
   renderReports();
   renderPledges();
   showView("feed");
 }
 
+// Wire up every button and slider, then open the page named in the address
 function init() {
   // Turn every <span data-icon="..."> in index.html into its SVG icon
   document.querySelectorAll("[data-icon]").forEach((spot) => spot.replaceWith(icon(spot.dataset.icon)));
@@ -2033,13 +2315,15 @@ function init() {
   // Home page: the phone's dots, and pausing the rotation while the mouse is over the phone
   document.querySelectorAll(".dot").forEach((dot) =>
     dot.addEventListener("click", () => {
-      setPhoneScreen(Number(dot.dataset.screen));
-      startPhone(); // restart the 4-second timer so the screen you picked stays a while
+      setPhoneScreen(Number(dot.dataset.screen)); // the rotation is paused while the pointer is over the dots
     })
   );
   const stage = document.querySelector(".phone-stage");
   stage.addEventListener("pointerenter", stopPhone);
   stage.addEventListener("pointerleave", () => { if (activeView === "home") startPhone(); });
+  const dots = document.querySelector(".phone-dots");   // the dots sit outside the phone, so pause for them too
+  dots.addEventListener("pointerenter", stopPhone);
+  dots.addEventListener("pointerleave", () => { if (activeView === "home") startPhone(); });
 
   // The four animated roads, and the chart that is built once
   roadBefore = createRoad("road-before", "sim", WARM_COLORS);
@@ -2047,7 +2331,7 @@ function init() {
   homeRoadBefore = createRoad("home-road-before", "home", WARM_COLORS);
   homeRoadAfter = createRoad("home-road-after", "home", COOL_COLORS);
   carRoad = createRoad("car-road", "home", WARM_COLORS);
-  createLights();
+  createNightRoad();
   buildSimChart();
 
   // Draw everything once
@@ -2063,13 +2347,20 @@ function init() {
   window.addEventListener("resize", () => {
     movePill();
     fitCarPlay();
-    if (reducedMotion) roads.forEach(showRoadNow);
+    if (reducedMotion) { roads.forEach(showRoadNow); drawNightRoad(0); }
   });
   if (!reducedMotion) requestAnimationFrame(animateRoads); // start the road animation loop
 
-  // Open on the page named in the address (e.g. ...#sim), or on Home
-  const wanted = window.location.hash.slice(1);
-  showView(VIEWS.includes(wanted) ? wanted : "home");
+  // Open on the page named in the address (e.g. ...#sim), or on Home. The Back and Forward
+  // buttons (and a typed address) change the hash, so we follow it from then on.
+  showView(window.location.hash.slice(1));
+  window.addEventListener("hashchange", () => showView(window.location.hash.slice(1)));
+
+  // Pause the timers while the browser tab is hidden, and start them again when it comes back
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { stopHome(); stopPhone(); stopPlay(); }
+    else if (activeView === "home") { startHome(); startPhone(); }
+  });
 }
 
 init();

@@ -10,8 +10,10 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 1. Open the live site on the device you'll present from. Hard-refresh with Ctrl+Shift+R so you have the latest version.
 2. Scroll to the bottom of any page and press **Reset demo data** in the footer, then confirm. This makes your screen match the numbers in this guide (Reports shows **Total weight reported: 260 mg**).
 3. Go back to **Home** (click the Miligram name at the top left). Start there.
-4. Make the window wide (a laptop screen or a projector). The phone and the car dashboard on Home look best wide.
-5. Decide who explains the code. The slides say round 2 only needs **one** person who can explain it. That person reads `CODE-GUIDE.md`, section 8 (the simulator) and section 12 (the road pictures), twice.
+4. If Wi-Fi fails, open `index.html` from a downloaded copy of the repo (GitHub: Code, Download ZIP). It works offline. Keep one copy on the presenting laptop and one on a USB stick.
+5. On a phone, swipe the tab bar sideways to reach Pledge, Facts and Why?.
+6. Make the window wide (a laptop screen or a projector). The phone and the car dashboard on Home look best wide.
+7. Decide who explains the code. The slides say round 2 only needs **one** person who can explain it. That person reads `CODE-GUIDE.md`, section 8 (the simulator) and section 12 (the road pictures), twice.
 
 ---
 
@@ -94,7 +96,9 @@ If you're short on time, cut **Pledge** and **Why?** first. Never cut the Simula
 4. Scroll to **Milton's roads with these changes**. Drag a slider and watch every road on the map slide from red towards green.
 5. Press the Milton scenario **Milton GO crunch**: "15% share a ride and 10% take the bus or bike to the station, and the jam clears **67 minutes sooner**." *(Other scenarios: School bell rush, 25 min sooner; Britannia lane closure, 29 min sooner.)*
 6. Press **Play the morning**. The two roads (today above, with changes below) show the line of cars growing, peaking, and clearing. The cars you see are the model's number drawn as pictures (one picture is 10 cars).
-7. *For technical judges:* open **Under the hood: the live equations** and show the queue equation with the real numbers, and the V/C bar dropping towards the 1.0 line.
+7. Under the headline, read the tipping point: "To make the jam disappear completely, about **17%** of drivers (1 in 6) would need to walk, bike or take the bus." Say: "That is the answer to our question: not everyone, about 1 in 6."
+8. Switch the road to **School drop-off zone**. Say: "A school gate has the same shape: almost everyone arrives in the same half hour. It is our hard case: it needs about 37% to remove the jam, though 1 in 10 still cuts the time stuck by 45%." Showing the hard case honestly makes the Derry result more believable.
+9. *For technical judges:* open **Under the hood: the live equations** and show the queue equation with the real numbers, and the V/C bar dropping towards the 1.0 line.
 
 ### The code (45 seconds)
 Say: "The model is one short function, `simulate`, and the idea is two lines. We go through the morning in 15-minute slots. Cars arrive, the road lets a fixed number through, and whatever's left waits for the next slot. That leftover is the jam." Then point at:
@@ -112,8 +116,9 @@ Add: "The pictures don't make up traffic. The model decides how many cars wait, 
 - "We used a simple queue model so every line can be explained."
 - "The road numbers are our estimates. What's real is how a jam *reacts* to a small change."
 - "It leaves out route changes, crashes, light timing and people who start driving because the road clears."
-- "We built it so the Town, a school or a neighbourhood group could use it to decide where to ask for a small change. We haven't partnered with anyone."
-- "Next steps: a shared database and real traffic counts from Halton Region."
+- **What sets us apart (say this clearly):** "Google Maps and other traffic apps serve the driver in the car. Miligram is built for the people who can actually reduce the jam: the Town of Milton, Halton Region, schools and employers. Its answer is a ranked list of where a small change helps most, and how many drivers it takes."
+- "We built it so they could act on it. We haven't partnered with anyone yet."
+- **Next steps (say 'planned'):** "We would start from a public traffic data API instead of our estimates. Like Google Maps, the app would use phone location and GPS, with permission, so jams are found automatically and nobody has to log them by hand. Location would be opt-in, anonymous and combined. After that, a shared database and a ranked list for the Town."
 
 ---
 
@@ -126,6 +131,8 @@ Add: "The pictures don't make up traffic. The model decides how many cars wait, 
 - Don't say the car dashboard is a real CarPlay app. It's a **concept render** made with HTML and CSS. A real CarPlay app has to be a native iPhone app.
 - Don't say we partner with, or are endorsed by, the Town of Milton, Halton Region, a school, or any company. We aren't. The slides say nothing about partnering.
 - Don't say the roads on screen are live traffic. They draw the model's numbers.
+- Don't say the traffic API or the GPS jam detection exists. They are **planned**, and the site says "Planned" next to them. Don't name a specific API as if we already have access to it.
+- Don't say the Town or Halton Region uses, wants or has agreed to Miligram. Say it is **built for them to act on**.
 
 ## Who does what
 Fill this in before you go up:
