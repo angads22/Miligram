@@ -2392,16 +2392,17 @@ function init() {
 
 // ---------- 16. Walkthrough (a guided 2-minute tour of the site, for presenting) ----------
 
-// The six steps of the tour, in the same order and with the same times as our pitch.
-// at = the second the step starts. seconds = how long it gets.
-// view = the page to open. spot = the thing on that page to scroll to and put a gold ring around.
+// The six steps of the tour. It shows the app itself, in the same order and with the same times as our pitch.
+// at = the second the step starts. seconds = how long it gets. view = the page to open.
+// spot = the thing on that page to scroll to and put a gold ring around (a CSS selector).
+// press = a button to press on that page, like a visitor would.
 const WALK_STEPS = [
-  { at: 0, seconds: 25, view: "home", spot: null },
-  { at: 25, seconds: 30, view: "home", spot: "walk-figures" },
-  { at: 55, seconds: 30, view: "sim", spot: "sim-headline", press: '.preset[data-active="10"][data-carpool="0"]' },
-  { at: 85, seconds: 20, view: "home", spot: "walk-town" },
-  { at: 105, seconds: 10, view: "home", spot: "walk-fine" },
-  { at: 115, seconds: 5, view: "sim", spot: "walk-math", open: true },
+  { at: 0,   seconds: 20, view: "home",   spot: "#walk-phone" },            // the app, in the phone preview
+  { at: 20,  seconds: 25, view: "feed",   spot: "#gram-list li" },          // Reports: what a neighbour posted
+  { at: 45,  seconds: 20, view: "spots",  spot: "#road-chart" },            // Hot Spots: the reports added up, road by road
+  { at: 65,  seconds: 30, view: "sim",    spot: "#sim-headline", press: '.preset[data-active="10"][data-carpool="0"]' }, // Simulator: 1 in 10 walk, bike or bus
+  { at: 95,  seconds: 15, view: "pledge", spot: "#pledge-list .pledge" },   // Pledge: one small change
+  { at: 110, seconds: 10, view: "home",   spot: "#walk-town" },             // who it is for: Built for the Town
 ];
 const WALK_TOTAL = 120;   // the whole tour is 2 minutes
 
@@ -2469,8 +2470,7 @@ function showStep() {
   const step = WALK_STEPS[walk.step];
   if (activeView !== step.view) showView(step.view);                  // open the page (showView also scrolls to the top)
   if (step.press) document.querySelector(step.press).click();         // press the quick-fix button, like a visitor would
-  const spot = step.spot ? document.getElementById(step.spot) : null;
-  if (step.open && spot) spot.open = true;                            // unfold the "Under the hood" panel
+  const spot = step.spot ? document.querySelector(step.spot) : null;  // the first thing on the page that matches
 
   document.querySelectorAll(".walk-spot").forEach((node) => node.classList.remove("walk-spot"));
   if (spot) spot.classList.add("walk-spot");
