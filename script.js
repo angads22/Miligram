@@ -2376,6 +2376,8 @@ function init() {
   });
   if (!reducedMotion) requestAnimationFrame(animateRoads); // start the road animation loop
 
+  setupWalk();
+
   // Open on the page named in the address (e.g. ...#sim), or on Home. The Back and Forward
   // buttons (and a typed address) change the hash, so we follow it from then on.
   showView(window.location.hash.slice(1));
@@ -2386,6 +2388,152 @@ function init() {
     if (document.hidden) { stopHome(); stopPhone(); stopPlay(); }
     else if (activeView === "home") { startHome(); startPhone(); }
   });
+}
+
+// ---------- 16. Walkthrough (a guided 2-minute tour of the site, for presenting) ----------
+
+// The six steps of the tour, in the same order and with the same times as our pitch.
+// at = the second the step starts. seconds = how long it gets.
+// view = the page to open. spot = the thing on that page to scroll to and put a gold ring around.
+const WALK_STEPS = [
+  { at: 0, seconds: 25, tag: "Problem", view: "home", spot: null,
+    title: "Home page. Touch nothing.",
+    note: "Let the night road play: the red side is the jam. Say: Milton jams every morning. Up 20.7% in five years." },
+  { at: 25, seconds: 30, tag: "Insight", view: "home", spot: "walk-figures",
+    title: "Point at the three numbers under the title.",
+    note: "5% · 86% · 355 → 50 h. Say: a jam is made by the last few cars, 300 of 5,990." },
+  { at: 55, seconds: 30, tag: "Show it", view: "sim", spot: "sim-headline", press: '.preset[data-active="10"][data-carpool="0"]',
+    title: "Tap Try the simulator, then 1 in 10 walk, bike or bus.",
+    note: "Read the headline: clears 38 minutes sooner, 86% less time stuck. Point at the line below: 17%, 1 in 6." },
+  { at: 85, seconds: 20, tag: "Different", view: "home", spot: "walk-town",
+    title: "Tap Home, scroll to Built for the Town.",
+    note: "Four cards: one built, three planned. Say: maps help one driver. We help the Town." },
+  { at: 105, seconds: 10, tag: "Honest + close", view: "home", spot: "walk-fine",
+    title: "Stay there. Point at the small print under the cards.",
+    note: "Say: estimates, a prototype, no partnerships, API and GPS planned. Milton + gram." },
+  { at: 115, seconds: 5, tag: "Hand off", view: "sim", spot: "walk-math", open: true,
+    title: "Tap Simulator, open Under the hood: the live equations.",
+    note: "Leave 140 + 540 − 450 = 230 on screen and step back. Your teammates start from that line." },
+];
+const WALK_TOTAL = 120;   // the whole tour is 2 minutes
+
+// What the walkthrough is doing right now
+const walk = {
+  step: 0,          // which step is showing (0 is the first)
+  elapsed: 0,       // seconds on the clock
+  running: false,   // is the clock ticking?
+  timer: null,      // the setInterval that ticks it
+  clockZero: 0,     // the moment (performance.now) that counts as 0:00 on the clock
+};
+
+// Seconds as a clock, e.g. 85 -> "1:25"
+function walkClock(seconds) {
+  seconds = Math.floor(seconds);
+  return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+function setupWalk() {
+  document.getElementById("walk-open").addEventListener("click", openWalk);
+  document.getElementById("walk-close").addEventListener("click", closeWalk);
+  document.getElementById("walk-next").addEventListener("click", () => goToStep(walk.step + 1));
+  document.getElementById("walk-back").addEventListener("click", () => goToStep(walk.step - 1));
+  document.getElementById("walk-clock-btn").addEventListener("click", () => { if (walk.running) pauseWalk(); else startWalk(); });
+  // The arrow keys move between steps and Escape closes the tour (but not while typing or moving a slider)
+  document.addEventListener("keydown", (event) => {
+    if (!document.body.classList.contains("walking")) return;
+    const tag = event.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (event.key === "ArrowRight") goToStep(walk.step + 1);
+    if (event.key === "ArrowLeft") goToStep(walk.step - 1);
+    if (event.key === "Escape") closeWalk();
+  });
+}
+
+// Open the bar on step 1 with the clock at 0:00 (it starts when you press Start)
+function openWalk() {
+  document.body.classList.add("walking");
+  document.getElementById("walk-open").hidden = true;
+  document.getElementById("walk-bar").hidden = false;
+  goToStep(0);
+}
+
+function closeWalk() {
+  pauseWalk();
+  walk.elapsed = 0;
+  document.body.classList.remove("walking");
+  document.getElementById("walk-bar").hidden = true;
+  document.getElementById("walk-open").hidden = false;
+  document.querySelectorAll(".walk-spot").forEach((node) => node.classList.remove("walk-spot"));
+}
+
+// Jump to a step (Back, Next or the arrow keys). The clock jumps to that step's start time too.
+function goToStep(index) {
+  if (index < 0 || index >= WALK_STEPS.length) return;
+  walk.step = index;
+  walk.elapsed = WALK_STEPS[index].at;
+  walk.clockZero = performance.now() - walk.elapsed * 1000;
+  showStep();
+}
+
+// Show the current step: open its page, do its click, ring its spot, and write its words in the bar.
+function showStep() {
+  const step = WALK_STEPS[walk.step];
+  if (activeView !== step.view) showView(step.view);                  // open the page (showView also scrolls to the top)
+  if (step.press) document.querySelector(step.press).click();         // press the quick-fix button, like a visitor would
+  const spot = step.spot ? document.getElementById(step.spot) : null;
+  if (step.open && spot) spot.open = true;                            // unfold the "Under the hood" panel
+
+  document.querySelectorAll(".walk-spot").forEach((node) => node.classList.remove("walk-spot"));
+  if (spot) spot.classList.add("walk-spot");
+  // Wait a moment for the page to settle, then bring the spot to the middle of the screen
+  setTimeout(() => {
+    if (WALK_STEPS[walk.step] !== step) return;                       // already moved on to another step
+    if (spot) spot.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+    else window.scrollTo(0, 0);
+  }, 150);
+
+  setText("walk-time", walkClock(step.at));
+  setText("walk-tag", step.tag);
+  setText("walk-title", step.title);
+  setText("walk-note", step.note);
+  setText("walk-count", "Step " + (walk.step + 1) + " of " + WALK_STEPS.length);
+  document.getElementById("walk-back").disabled = walk.step === 0;
+  document.getElementById("walk-next").disabled = walk.step === WALK_STEPS.length - 1;
+  drawWalkClock();
+}
+
+function startWalk() {
+  if (walk.elapsed >= WALK_TOTAL) return;                             // the 2 minutes are up
+  walk.running = true;
+  walk.clockZero = performance.now() - walk.elapsed * 1000;
+  walk.timer = setInterval(tickWalk, 250);
+  drawWalkClock();
+}
+
+function pauseWalk() {
+  clearInterval(walk.timer);
+  walk.running = false;
+  drawWalkClock();
+}
+
+// Four times a second: move the clock on, and when it reaches the next step's time, show that step.
+function tickWalk() {
+  walk.elapsed = (performance.now() - walk.clockZero) / 1000;
+  if (walk.elapsed >= WALK_TOTAL) { walk.elapsed = WALK_TOTAL; pauseWalk(); }
+  const next = WALK_STEPS[walk.step + 1];
+  if (next && walk.elapsed >= next.at) { walk.step += 1; showStep(); }
+  drawWalkClock();
+}
+
+function drawWalkClock() {
+  const step = WALK_STEPS[walk.step];
+  const left = Math.max(0, Math.ceil(step.at + step.seconds - walk.elapsed));
+  setText("walk-clock", walkClock(walk.elapsed) + " / " + walkClock(WALK_TOTAL));
+  setText("walk-left", left + " s left");
+  let label = "Start";
+  if (walk.running) label = "Pause";
+  else if (walk.elapsed > 0) label = "Resume";
+  setText("walk-clock-btn", label);
 }
 
 init();

@@ -51,7 +51,7 @@
               <button class="btn ghost big" type="button" data-goto="feed">Read the reports</button>
             </div>
 
-            <div class="figures">
+            <div class="figures" id="walk-figures">
               <div class="figure">
                 <div class="figure-num"><span id="home-extra">0</span>%</div>
                 <div class="figure-label">of Derry Rd's morning cars are over its limit. They make the whole jam.</div>
@@ -239,7 +239,7 @@
             <h3>Built for the Town, not just the driver.</h3>
             <p>A map helps one driver get around a jam. Miligram is meant to help the people who can shrink it: the Town of Milton, Halton Region, schools and employers.</p>
           </div>
-          <div class="roadmap">
+          <div class="roadmap" id="walk-town">
             <div class="road-step">
               <span class="status built">Built</span>
               <strong>The model</strong>
@@ -261,7 +261,7 @@
               <span>Which roads to fix first and how many drivers it takes, ready for staff and council.</span>
             </div>
           </div>
-          <p class="fine-dark">Planned means not built yet. We have not partnered with the Town of Milton or Halton Region; this is how Miligram is designed to work with them. Location would be opt-in, anonymous and combined, never tracking one person.</p>
+          <p class="fine-dark" id="walk-fine">Planned means not built yet. We have not partnered with the Town of Milton or Halton Region; this is how Miligram is designed to work with them. Location would be opt-in, anonymous and combined, never tracking one person.</p>
         </div>
       </section>
 
@@ -415,7 +415,7 @@
         </div>
         <button id="sim-reset" class="btn ghost" type="button">Reset sliders</button>
 
-        <details class="math">
+        <details class="math" id="walk-math">
           <summary><span data-icon="calculator"></span> Under the hood: the live equations</summary>
           <div class="math-body">
             <p class="math-title">1. The queue: this is what every number on this page comes from</p>
@@ -605,6 +605,21 @@
     </section>
 
   </main>
+
+  <!-- ===== WALKTHROUGH: a guided 2-minute tour of the site, for presenting ===== -->
+  <button id="walk-open" class="walk-open" type="button">▶ Walkthrough</button>
+  <div id="walk-bar" class="walk-bar" role="region" aria-label="Walkthrough" hidden>
+    <div class="walk-when"><span id="walk-time" class="walk-time">0:00</span><span id="walk-tag" class="walk-tag"></span></div>
+    <div class="walk-text" aria-live="polite"><strong id="walk-title"></strong><span id="walk-note"></span></div>
+    <div class="walk-side"><span id="walk-left" class="walk-left"></span><span id="walk-count" class="walk-count"></span></div>
+    <div class="walk-buttons">
+      <button id="walk-back" type="button">← Back</button>
+      <button id="walk-next" type="button">Next →</button>
+      <button id="walk-clock-btn" class="walk-go" type="button">Start</button>
+      <span id="walk-clock" class="walk-clock">0:00 / 2:00</span>
+      <button id="walk-close" type="button" aria-label="Close the walkthrough">✕</button>
+    </div>
+  </div>
 
   <footer>
     Made for Milton HaCKSS · Reimagining Milton
