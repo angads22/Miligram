@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Miligram — Milton, in small doses</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="site-header">
+    <div class="brand">
+      <span class="logo">mg</span>
+      <div>
+        <h1>Miligram</h1>
+        <p class="tagline">Milton, in small doses.</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="feed">The Feed</button>
+      <button class="tab" data-view="scale">The Scale</button>
+      <button class="tab" data-view="guide">Field Guide</button>
+      <button class="tab" data-view="about">Why?</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ===== VIEW 1: FEED ===== -->
+    <section id="view-feed" class="view active">
+      <div class="hero">
+        <h2>Small problems add up.</h2>
+        <p>Post a <strong>gram</strong>, a short note about something small in Milton.
+           If you've had the same problem, press <strong>+1 mg</strong> to add weight.
+           The heaviest grams rise to the top.</p>
+        <div class="total-weight">
+          Total weight on the scale: <span id="total-mg">0</span> mg
+        </div>
+      </div>
+
+      <!-- Form for posting a new gram -->
+      <form id="gram-form" class="card form">
+        <label for="gram-text">What's the small thing?</label>
+        <textarea id="gram-text" maxlength="140" rows="2"
+          placeholder="e.g. The 7:12 bus leaves 3 minutes before the GO train arrives." required></textarea>
+        <div class="form-row">
+          <select id="gram-category" required></select>
+          <select id="gram-hood" required></select>
+          <span id="char-count">0/140</span>
+          <button type="submit" class="btn">Post gram</button>
+        </div>
+      </form>
+
+      <!-- Filters -->
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search grams…" />
+        <select id="filter-category"></select>
+        <select id="sort">
+          <option value="weight">Heaviest first</option>
+          <option value="new">Newest first</option>
+        </select>
+      </div>
+
+      <!-- The list of grams gets drawn here by script.js -->
+      <ul id="gram-list" class="gram-list"></ul>
+      <p id="empty-msg" class="empty hidden">No grams match. Be the first to post one!</p>
+    </section>
+
+    <!-- ===== VIEW 2: SCALE ===== -->
+    <section id="view-scale" class="view">
+      <div class="hero">
+        <h2>Where does the weight pile up?</h2>
+        <p>Every +1 mg is added to its neighbourhood. The longer the bar, the more people
+           in that area share the same small problems.</p>
+      </div>
+      <div class="card">
+        <h3>By neighbourhood</h3>
+        <div id="hood-chart" class="bar-chart"></div>
+      </div>
+      <div class="card">
+        <h3>By category</h3>
+        <div id="cat-chart" class="bar-chart"></div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 3: FIELD GUIDE ===== -->
+    <section id="view-guide" class="view">
+      <div class="hero">
+        <h2>The Milton Field Guide</h2>
+        <p>Milton is one of the fastest-growing places in Canada, so a lot of people here are new.
+           These are the small things locals know and newcomers learn the hard way.
+           Tap a card to flip it.</p>
+      </div>
+      <div id="guide-grid" class="guide-grid"></div>
+    </section>
+
+    <!-- ===== VIEW 4: ABOUT ===== -->
+    <section id="view-about" class="view">
+      <div class="card about">
+        <h2>Why Miligram?</h2>
+        <p><strong>The problem:</strong> Milton has grown faster than its systems can keep up.
+          Most everyday problems are tiny, like a missed bus connection, a crosswalk with no light,
+          or a trail nobody told you about. They're too small to report on their own, so they never get fixed.</p>
+        <p><strong>Our solution:</strong> give every small problem a place to go and a way to get
+          <em>heavier</em>. When 40 people press +1 mg on the same bus gap, it's no longer a small
+          complaint. It's evidence the town can act on.</p>
+        <p><strong>The name:</strong> <em>Mil</em>ton + <em>gram</em>. A milligram is tiny. So is each problem.
+          Together they weigh a lot.</p>
+        <p><strong>Built with:</strong> HTML, CSS and plain JavaScript. Posts are saved in your
+          browser with <code>localStorage</code>.</p>
+        <button id="reset-btn" class="btn ghost">Reset demo data</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>Made for Milton HaCKSS · Reimagining Milton</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
