@@ -258,6 +258,8 @@ function loadList(key) {
   return [];
 }
 
+let saveWarned = false; // so the warning shows only once
+
 function save() {
   try {
     localStorage.setItem(GRAMS_KEY, JSON.stringify(grams));
@@ -265,7 +267,12 @@ function save() {
     localStorage.setItem(PLEDGE_COUNTS_KEY, JSON.stringify(pledgeCounts));
     localStorage.setItem(MY_PLEDGES_KEY, JSON.stringify(myPledges));
   } catch (error) {
-    // Storage is blocked or full. The site still works, it just won't remember after a refresh.
+    // Storage is blocked or full. The site still works, it just won't remember after a refresh,
+    // so say so once instead of losing the user's post without a word.
+    if (!saveWarned) {
+      saveWarned = true;
+      alert("This browser would not let us save. Your reports and pledges will be lost when you refresh.");
+    }
   }
 }
 
@@ -365,6 +372,7 @@ function renderFeed() {
   // Show the "no reports" message only when nothing matched
   const emptyMsg = document.getElementById("empty-msg");
   if (visible.length === 0) {
+    emptyMsg.textContent = grams.length === 0 ? "No reports yet. Post the first one above." : "No reports match your search or filter.";
     emptyMsg.classList.remove("hidden");
   } else {
     emptyMsg.classList.add("hidden");
@@ -469,6 +477,8 @@ function handleSubmit(event) {
   document.getElementById("search").value = "";    // newest first,
   document.getElementById("filter-category").value = ""; // with no search or filter hiding it
   renderReports();
+  // On a phone the list starts below the form, so bring the new report into view
+  document.getElementById("gram-list").firstElementChild.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
 }
 
 function updateCharCount() {
@@ -502,6 +512,7 @@ function weightBy(key) {
 function renderChart(containerId, rows, icons) {
   const container = document.getElementById(containerId);
   container.innerHTML = "";
+  if (rows.length === 0) { container.textContent = "No reports yet."; return; }
 
   const max = biggest(rows.map((r) => r.value));
 
@@ -802,6 +813,8 @@ function applyPreset(button) {
   document.getElementById("slider-active").value = button.dataset.active;
   document.getElementById("slider-shift").value = button.dataset.shift;
   renderSim();
+  // The answer sits further down the page, so scroll it into view (the sliders stay on screen)
+  document.getElementById("sim-headline").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
 }
 
 function resetSliders() {
@@ -830,7 +843,7 @@ function renderPledges() {
     info.append(
       iconText("h3", "", p.icon, p.title),
       el("p", "", p.why),
-      el("p", "muted", count + " people pledged · " + count * p.tripsPerWeek + " trips a week")
+      el("p", "muted", count + (count === 1 ? " person pledged" : " people pledged") + " · " + count * p.tripsPerWeek + (count * p.tripsPerWeek === 1 ? " trip a week" : " trips a week"))
     );
 
     const btn = el("button", "btn", "I pledge");
@@ -1462,7 +1475,8 @@ function stopPhone() {
 const VIEWS = ["home", "sim", "feed", "spots", "pledge", "facts", "about"];
 
 function showView(name) {
-  if (!VIEWS.includes(name)) name = "home";
+  const unknown = !VIEWS.includes(name);   // a made-up address like #nonsense is corrected to Home
+  if (unknown) name = "home";
   activeView = name;
 
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
@@ -1484,7 +1498,11 @@ function showView(name) {
   if (name === "pledge") growBars(document.getElementById("view-pledge"));
   if (reducedMotion) roads.forEach(showRoadNow);
 
-  try { history.replaceState(null, "", "#" + name); } catch (error) { /* some browsers block this: fine */ }
+  // Each page gets its own history entry, so the browser Back button moves between pages.
+  // (A corrected address replaces the entry instead, so Back is never stuck.)
+  try {
+    if (window.location.hash !== "#" + name) history[unknown ? "replaceState" : "pushState"](null, "", "#" + name);
+  } catch (error) { /* some browsers block this: fine */ }
   window.scrollTo(0, 0);
 }
 
@@ -1593,9 +1611,10 @@ function init() {
   });
   if (!reducedMotion) requestAnimationFrame(animateRoads); // start the road animation loop
 
-  // Open on the page named in the address (e.g. ...#sim), or on Home
-  const wanted = window.location.hash.slice(1);
-  showView(VIEWS.includes(wanted) ? wanted : "home");
+  // Open on the page named in the address (e.g. ...#sim), or on Home. The Back and Forward
+  // buttons (and a typed address) change the hash, so we follow it from then on.
+  showView(window.location.hash.slice(1));
+  window.addEventListener("hashchange", () => showView(window.location.hash.slice(1)));
 }
 
 init();

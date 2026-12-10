@@ -94,6 +94,9 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 400; letter-spacing: 
 .tab:hover, .tab.active { color: #fff; }
 .tab:focus-visible { outline: 1px solid var(--gold); outline-offset: -4px; }
 
+.noscript { margin: 0; padding: 14px 20px; text-align: center; background: #fff3e8; color: var(--ink); }
+.next-step { margin: 28px 0 0; }
+
 /* ---------- Layout ---------- */
 main { padding-bottom: 0; }
 .view { display: none; }
