@@ -1524,7 +1524,8 @@ const CAR_LENGTH = 34;
 const CAR_WIDTH = 19;
 const CAR_SPACING = 40;      // distance from one waiting car to the next
 const LANE_Y = [32, 76];     // the middle of each of the two lanes (from the top)
-const DRIVE_SPEED = 380;     // pixels per second
+const DRIVE_SPEED = 380;     // pixels per second, on a road today
+const OUR_PACE = 1.7;        // the "with changes" road moves this many times faster than today's road
 const WARM_COLORS = ["#e9a23b", "#d96c3f", "#f0e6d2", "#c9503a", "#f4c76a"]; // "today" cars
 const COOL_COLORS = ["#8fd0b6", "#6fa8c9", "#f0e6d2", "#9cc5a1", "#b9d8ef"]; // "with changes" cars
 
@@ -1534,10 +1535,12 @@ let homeRoadBefore, homeRoadAfter; // the two roads on the Home page
 let carRoad;                 // the road on the dashboard (also on the Home page)
 
 // Set up one animated road for a canvas. It only keeps track of its cars; drawRoad() paints them.
-function createRoad(canvasId, view, colors) {
+// pace = how fast this road's traffic moves: 1 is normal (today), OUR_PACE is the road with our changes.
+// A shorter line really does move faster, so our road drives faster than today's road.
+function createRoad(canvasId, view, colors, pace) {
   const canvas = document.getElementById(canvasId);
   const road = {
-    canvas: canvas, ctx: canvas.getContext("2d"), view: view, colors: colors,
+    canvas: canvas, ctx: canvas.getContext("2d"), view: view, colors: colors, pace: pace,
     cars: [],        // the cars on this road right now
     waiting: 0,      // how many cars SHOULD be waiting (set by the model)
     maxCars: 20,     // the longest line we will ever draw (used to size the cars)
@@ -1627,14 +1630,14 @@ function updateRoad(road, dt) {
     // Every car in line drives towards its place, but never past it
     line.forEach((car, k) => {
       const spot = spotX(road, k);
-      car.x = Math.min(spot, car.x + DRIVE_SPEED * dt);
+      car.x = Math.min(spot, car.x + DRIVE_SPEED * road.pace * dt);
       car.stopped = car.x >= spot - 0.5; // brake lights come on when the car has stopped
     });
   }
 
   // Cars that are leaving speed up and drive off to the right
   road.cars.forEach((car) => {
-    if (car.leaving) { car.x += DRIVE_SPEED * 1.15 * dt; car.stopped = false; }
+    if (car.leaving) { car.x += DRIVE_SPEED * 1.15 * road.pace * dt; car.stopped = false; }
   });
   road.cars = road.cars.filter((car) => car.x < road.width + CAR_LENGTH);
 
@@ -1645,12 +1648,12 @@ function updateRoad(road, dt) {
       const car = newCar(road, Math.floor(Math.random() * 2), -half);
       car.leaving = true;
       road.cars.push(car);
-      road.flowTimer = 0.5 + Math.random() * 0.6;
+      road.flowTimer = (0.5 + Math.random() * 0.6) / road.pace; // a faster road lets cars through more often
     }
   }
 
   // The yellow road markings slide past when traffic flows, and almost stop in a jam
-  road.dash += (road.waiting < 3 ? 90 : 12) * dt;
+  road.dash += (road.waiting < 3 ? 90 : 12) * road.pace * dt;
 }
 
 // A rectangle with round corners (we write our own so it works in every browser)
@@ -2351,11 +2354,11 @@ function init() {
   dots.addEventListener("pointerleave", () => { if (activeView === "home") startPhone(); });
 
   // The four animated roads, and the chart that is built once
-  roadBefore = createRoad("road-before", "sim", WARM_COLORS);
-  roadAfter = createRoad("road-after", "sim", COOL_COLORS);
-  homeRoadBefore = createRoad("home-road-before", "home", WARM_COLORS);
-  homeRoadAfter = createRoad("home-road-after", "home", COOL_COLORS);
-  carRoad = createRoad("car-road", "home", WARM_COLORS);
+  roadBefore = createRoad("road-before", "sim", WARM_COLORS, 1);
+  roadAfter = createRoad("road-after", "sim", COOL_COLORS, OUR_PACE);
+  homeRoadBefore = createRoad("home-road-before", "home", WARM_COLORS, 1);
+  homeRoadAfter = createRoad("home-road-after", "home", COOL_COLORS, OUR_PACE);
+  carRoad = createRoad("car-road", "home", WARM_COLORS, 1);
   createNightRoad();
   buildSimChart();
 
