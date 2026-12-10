@@ -880,6 +880,7 @@ function renderFacts() {
     front.append(big, el("h4", "", card.title));
 
     const back = el("div", "face back", card.back);
+    back.prepend(el("h4", "", card.title));   // repeat the title so the back makes sense on its own
     if (card.source) back.appendChild(el("small", "source", "Source: " + card.source));
 
     const inner = el("div", "flip-inner");
@@ -1350,12 +1351,16 @@ function updateCarPlay(slot) {
   }
 }
 
-// The dashboard is drawn 820 pixels wide. On a smaller screen we shrink the whole picture to fit.
+// The dashboard is drawn at a fixed width: 820 pixels, or a narrower, stacked 400 pixels on a phone
+// (style.css decides). If the screen is still smaller, we shrink the whole picture to fit.
 function fitCarPlay() {
   const wrap = document.getElementById("dash-wrap");
+  const dash = wrap.querySelector(".dash");
   const width = wrap.clientWidth;
   if (width === 0) return;                         // the Home page is hidden right now
-  wrap.style.setProperty("--dash-scale", Math.min(1, width / 820));
+  const scale = Math.min(1, width / dash.offsetWidth);
+  wrap.style.setProperty("--dash-scale", scale);
+  wrap.style.height = dash.offsetHeight * scale + "px"; // shrink the box too, so there is no empty gap
 }
 
 function startHome() {

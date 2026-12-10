@@ -53,7 +53,7 @@ Use this to explain the project in judging round 2. The site is **3 files**: `in
 | `.reveal` and `.reveal.in` | Start slightly low and invisible, then slide up and fade in. JavaScript adds `in` when the thing scrolls into view. |
 | `.stage::before` and `.stage::after` | Two layers on top of the dark Home opening: a dark vignette at the edges, and fine "film grain" (a tiny inline SVG noise picture at 7% opacity). |
 | `.phone { transform: rotateY(calc(var(--tilt-x) * 14deg)) ... }` | The 3D tilt. JavaScript puts the mouse position into `--tilt-x` and `--tilt-y`, and CSS turns that into a rotation. |
-| `.dash { width: 820px; transform: scale(var(--dash-scale)) }` | The car dashboard is drawn at one fixed size, then shrunk to fit. JavaScript works out `--dash-scale`. |
+| `.dash { width: 820px; transform: scale(var(--dash-scale)) }` | The car dashboard is drawn at one fixed size (400px and stacked on a phone), then shrunk to fit. JavaScript works out `--dash-scale`. |
 | `.flip`, `.flip-inner`, `.face` | The flip cards (below). |
 | `.gram-body { min-width: 0 }` and `.gram-body p { overflow-wrap: anywhere }` | `min-width: 0` lets the text column shrink inside the flex row. `overflow-wrap: anywhere` lets a very long word wrap instead of stretching the page sideways. |
 | `.guide-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) }` | "Fit as many columns as you can, each at least 220 px wide, and share the leftover space equally." That's what makes the cards re-flow on a phone. |
@@ -147,7 +147,7 @@ In the 8:00 slot, 540 cars arrive and the road passes 450, so the line grows fro
 `renderPledges` draws a card per pledge and adds `count × tripsPerWeek` to get the total trips taken out of the jam. `togglePledge` adds or removes this browser's pledge.
 
 ### Section 10: Fact cards
-`renderFacts` builds the flip cards. Clicking one (or pressing Enter or Space when it's selected with the Tab key) toggles the `flipped` class, and CSS does the turning.
+`renderFacts` builds the flip cards. The title is repeated at the top of the back so the back makes sense on its own. Clicking one (or pressing Enter or Space when it's selected with the Tab key) toggles the `flipped` class, and CSS does the turning.
 
 ### Section 11: Animation helpers
 Small tools for movement. Every one of them checks `reducedMotion` first: if the person asked their device for less motion, the animation is skipped and the final value is shown at once.
@@ -175,7 +175,7 @@ Small tools for movement. Every one of them checks `reducedMotion` first: if the
 - `setHomeSlot(slot)` shows one moment of the morning on the three Home roads and on the dashboard. `startHome()` calls it every 900 ms, stepping through the 16 time slots and then pausing for three steps before looping. `stopHome()` stops it.
 - `renderPhone()` builds the phone's three screens from the **real data on the site**: the three heaviest reports, the roads with the most weight (`weightBy`), and the Derry Rd result. All text goes in with `textContent`, so a report can't inject HTML into the preview. `setPhoneScreen(i)` shows one screen. `startPhone()` rotates them every 4.2 seconds and `stopPhone()` stops it. The rotation also pauses while the mouse is over the phone.
 - `updateCarPlay(slot)` fills in the dashboard. **Delay = cars waiting ÷ capacity × 15 minutes** (the same formula as *Longest wait*). It compares that with the delay two slots later, which is 30 minutes (`SHIFT_SLOTS`), and suggests "Leave 30 minutes later, saves about N min", or "Share a ride or take the bus", or "Good time to drive".
-- `fitCarPlay()` shrinks the 820-pixel-wide dashboard to fit the screen by setting `--dash-scale`.
+- `fitCarPlay()` shrinks the dashboard to fit the screen by setting `--dash-scale`. The dashboard is drawn 820 pixels wide, or a narrower, stacked 400 pixels on a phone (a `max-width: 700px` rule in `style.css`), so its text stays readable. The function divides the space available by the width the dashboard was drawn at, and sets the box height to match.
 
 ### Section 14: Tabs (`showView`)
 `showView(name)` removes `active` from every page and tab, adds it to the one you picked, and moves the gold underline. Then it **stops what shouldn't run on other pages** (`stopPlay`, `stopHome`, `stopPhone`) and **starts what belongs to this one** (Home: the timers and the count-up; Simulator: the chart rises; Hot Spots and Pledge: the bars grow). It also writes the page into the address (`#sim`), so a link can open straight on a page. `VIEWS` is the list of valid page names; anything else opens Home.
@@ -201,7 +201,7 @@ Runs once when the page loads: swaps the `data-icon` spans for icons, fills the 
 
 **What does the car dashboard show, and is it real CarPlay?** It's a **concept render**, built with HTML and CSS: a dark box with the Derry Rd road picture, the delay, and a suggestion, using the same model as the Simulator. It isn't a real CarPlay app. A real one has to be a native iPhone app built with Apple's tools, so a website can't appear there. The page says "concept render".
 
-**Why is the dashboard drawn at 820 pixels and then scaled?** So we design it once. `--dash-scale` shrinks the whole picture on small screens, and the text, road and boxes shrink together instead of each needing its own phone layout.
+**Why is the dashboard drawn at a fixed width and then scaled?** So we design it once. `--dash-scale` shrinks the whole picture on small screens, and the text, road and boxes shrink together instead of each needing their own layout. On a phone a shrunk 820-pixel picture would be unreadable, so below 700 pixels CSS rebuilds it narrower (400 pixels) and stacked, and it only shrinks a little.
 
 **What does "reduced motion" do?** If the person set "reduce motion" on their phone or computer, `prefers-reduced-motion` is true. CSS switches off animations and transitions, and our JavaScript skips the count-ups, the rotation and the driving cars, and shows the final picture at once.
 
