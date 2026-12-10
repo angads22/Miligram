@@ -1252,7 +1252,7 @@ function drawLights(dt) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (width === 0) return;                        // the Home page is hidden right now
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = 1; // soft glows do not need sharp pixels, and a full-resolution page-sized canvas is slow on phones
   if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -1281,11 +1281,17 @@ function drawLights(dt) {
 
 // The animation loop. The browser calls this before every screen refresh.
 let lastFrame = 0;
+// Is any part of this element on the screen right now?
+function onScreen(element) {
+  const box = element.getBoundingClientRect();
+  return box.bottom > 0 && box.top < window.innerHeight;
+}
+
 function animateRoads(now) {
   requestAnimationFrame(animateRoads); // schedule the next picture first, so one error can not stop the animation
   const dt = Math.min(0.05, (now - lastFrame) / 1000); // seconds since the last picture (at most 0.05)
   lastFrame = now;
-  if (activeView === "home") drawLights(dt);
+  if (activeView === "home" && onScreen(document.getElementById("bokeh"))) drawLights(dt); // no work for glows nobody can see
   roads.forEach((road) => {
     if (road.view !== activeView) return;  // only the roads on the page you are looking at
     if (!layoutRoad(road)) return;
@@ -1637,6 +1643,12 @@ function init() {
   // buttons (and a typed address) change the hash, so we follow it from then on.
   showView(window.location.hash.slice(1));
   window.addEventListener("hashchange", () => showView(window.location.hash.slice(1)));
+
+  // Pause the timers while the browser tab is hidden, and start them again when it comes back
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { stopHome(); stopPhone(); stopPlay(); }
+    else if (activeView === "home") { startHome(); startPhone(); }
+  });
 }
 
 init();
