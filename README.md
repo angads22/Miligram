@@ -5,16 +5,17 @@
 A traffic jam isn't made by all the cars. It's made by the **last few** cars that push a road past its limit. So fixing it doesn't take everyone, only a small share of drivers changing one small thing. A car is tiny, like a milligram (*Mil*ton + *gram*), and together they weigh a lot.
 
 ## What the site does
-1. **Reports:** people post short notes (**grams**) about a traffic problem on a Milton road and press **+1 mg** if it bugs them too. The heaviest rise to the top.
-2. **Hot Spots:** a map of Milton's main roads with a pin per road that grows as +1 mg votes pile up (click a pin to see its reports), plus charts by road and by kind of problem.
-3. **Simulator:** pick a road, then use sliders to move a small share of drivers to carpooling, walking/biking/bus, or leaving 30 minutes earlier or later.
+1. **Home:** the landing page. Three big numbers from our Derry Rd model, a phone preview of Miligram as an app, a road that clears when a few drivers change, and a concept render of a car's dashboard display. It is a concept, not a real CarPlay app.
+2. **Reports:** people post short notes (**grams**) about a traffic problem on a Milton road and press **+1 mg** if it bugs them too. The heaviest rise to the top.
+3. **Hot Spots:** a map of Milton's main roads with a pin per road that grows as +1 mg votes pile up (click a pin to see its reports), plus charts by road and by kind of problem.
+4. **Simulator:** pick a road, then use sliders to move a small share of drivers to carpooling, walking/biking/bus, or leaving 30 minutes earlier or later.
    - The headline is the exact time the jam clears, e.g. *"The jam clears at 9:11 AM instead of 9:29 AM: 18 minutes sooner."*
-   - **Milton scenarios:** one-click presets for the 5% tipping point, the school bell rush, the Milton GO crunch and a Britannia lane closure.
+   - **Milton scenarios:** one-click presets for the 5% tipping point, the school bell rush, the Milton GO crunch and a Britannia lane closure. **Quick-fix buttons** try one change on the road you picked.
    - **Map:** every simulator road changes colour from red to green as you drag the sliders.
    - **Under the hood:** a fold-out panel with the live queue equation, the volume-to-capacity ratio (V/C) and the BPR formula.
-   - It also plays the whole morning back.
-4. **Pledge:** people commit to one small change and get a downloadable "morning dose" card. The trips taken out of the jam add up towards the **tipping point**: 5% of the morning car trips on the simulator roads.
-5. **Facts:** flip cards that explain why this works, each with its source.
+   - It plays the whole morning back as two animated roads.
+5. **Pledge:** people commit to one small change and get a downloadable "morning dose" card. The trips taken out of the jam add up towards the **tipping point**: 5% of the morning car trips on the simulator roads.
+6. **Facts:** flip cards that explain why this works, each with its source.
 
 Reports, votes and pledges are saved in the browser's `localStorage`, so a refresh keeps them. The **Reset demo data** link in the footer puts everything back to the sample data between judging rounds.
 
@@ -31,14 +32,14 @@ Reports, votes and pledges are saved in the browser's `localStorage`, so a refre
 ## Files
 | File | What it does |
 |---|---|
-| `index.html` | The page structure: header, tabs and the six pages |
-| `style.css` | All the styling |
-| `script.js` | All the logic, in 12 numbered, commented sections. The map is drawn as SVG and the dose card on a `<canvas>`, with no libraries |
+| `index.html` | The page structure: header, tabs and the seven pages (Home, Simulator, Reports, Hot Spots, Pledge, Facts, Why?) |
+| `style.css` | All the styling, including the animations |
+| `script.js` | All the logic, in 15 numbered, commented sections (including the animation helpers and the canvas roads). The map is drawn as SVG and the dose card on a `<canvas>`, with no libraries |
 | `PRESENTATION.md` | **Start here for the demo.** The judging sheet mapped to the site, a 5-minute script, and what not to say |
 | `CODE-GUIDE.md` | **Start here for judging round 2.** Explains every part of the code, with a worked example and likely questions |
 | `IDEAS.md` | Our brainstorm and the ideas we didn't build |
 
-The code is only HTML, CSS and JavaScript. There is no build step and nothing to install.
+The code is only HTML, CSS and JavaScript. There is no build step and nothing to install: no libraries, no downloaded fonts, no image files. The roads, the phone and the dashboard are drawn with code. If a device is set to reduce motion, the animations switch off.
 
 ## Running it
 **Live site:** https://angads22.github.io/Miligram/
