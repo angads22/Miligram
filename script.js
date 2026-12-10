@@ -1233,18 +1233,24 @@ function drawRoad(road) {
   road.cars.forEach((car) => drawCar(ctx, car, road));
 }
 
-// The Home night road: a road at night, seen from a bridge and drawn in perspective.
-// On the left, traffic flows toward us (white headlights). On the right, the cars driving away
-// are stuck in a jam (red brake lights). This one is a picture to set the scene, not the model.
+// The Home night road: a road at night, drawn in perspective, as if a camera were gliding
+// forward just above the centre line. On the left, traffic comes toward us (white headlights).
+// On the right, the cars going our way are stuck in a jam (red brake lights) and we glide past them.
+// This one is a picture to set the scene, not the model.
 const NIGHT_NEAR = 0.6;   // anything closer than this is behind the camera
 const NIGHT_FAR = 60;     // how far away the road goes
 const JAM_GAP = 1.7;      // the space each car takes up in the jam
 const JAM_CARS = 36;      // cars in each jammed lane
+const GLIDE = 2.4;        // how fast the camera glides forward (distance every second)
+const DASH_GAP = 2.6;     // one lane dash plus the space after it
+const LAMP_GAP = 7;       // the distance from one street lamp to the next
 const night = {
   cars: [],        // every car on the night road
   dots: [],        // fixed random spots for the stars and the town lights
-  backdrop: null,  // everything that never moves, painted once (sky, hills, road, lamp posts)
+  rain: [],        // the raindrops
+  backdrop: null,  // everything that never moves, painted once (sky, hills, road surface)
   time: 0,         // seconds since the page opened
+  travel: 0,       // how far the camera has glided so far
 };
 
 // A soft round glow, painted once and reused for every lamp. Much faster than a new gradient per light.
@@ -1267,16 +1273,17 @@ function createNightRoad() {
   night.red = makeGlow("255, 46, 34");      // tail lights
   night.amber = makeGlow("255, 184, 104");  // street lamps
   for (let i = 0; i < 150; i++) night.dots.push({ x: Math.random(), y: Math.random(), size: Math.random() });
+  for (let i = 0; i < 90; i++) night.rain.push({ x: Math.random() * 1.2, y: Math.random(), speed: 0.9 + Math.random() * 0.9 });
 
   // Left side: two lanes coming toward us. Every car in a lane has the same speed, so they never bump.
   [-1.65, -0.6].forEach((lane, index) => {
     let distance = 3 + Math.random() * 6;
     while (distance < NIGHT_FAR) {
-      night.cars.push({ lane: lane, distance: distance, speed: index === 0 ? -7 : -10, away: false });
-      distance += 7 + Math.random() * 11;
+      night.cars.push({ lane: lane, distance: distance, speed: index === 0 ? 5 : 7.5, away: false });
+      distance += 6 + Math.random() * 9;
     }
   });
-  // Right side: two lanes driving away from us, bumper to bumper.
+  // Right side: two lanes going our way, bumper to bumper.
   [0.6, 1.65].forEach((lane, index) => {
     for (let i = 0; i < JAM_CARS; i++) {
       night.cars.push({ lane: lane, distance: NIGHT_NEAR + i * JAM_GAP + index * 0.8, speed: 0, away: true, beat: index * 1.9 });
@@ -1311,7 +1318,7 @@ function paintStrip(ctx, laneA, laneB, near, far, colour) {
   ctx.fill();
 }
 
-// Paint everything that never moves onto a spare canvas, once. Each frame just copies it.
+// Paint everything that never changes onto a spare canvas, once. Each frame just copies it.
 function paintBackdrop() {
   const w = night.width;
   const h = night.height;
@@ -1356,7 +1363,8 @@ function paintBackdrop() {
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = "source-over";
 
-  // 4. The road: wet asphalt, white edge lines, a double yellow centre line and white lane dashes.
+  // 4. The road: wet asphalt, white edge lines and a double yellow centre line.
+  //    (These lines run the whole way, so they look the same while the camera moves.)
   const asphalt = ctx.createLinearGradient(0, horizon, 0, h);
   asphalt.addColorStop(0, "#0c1110");
   asphalt.addColorStop(1, "#181f1e");
@@ -1365,13 +1373,21 @@ function paintBackdrop() {
   paintStrip(ctx, 2.26, 2.32, NIGHT_NEAR, 600, "rgba(255, 255, 255, 0.34)");
   paintStrip(ctx, -0.07, -0.04, NIGHT_NEAR, 600, "rgba(226, 176, 62, 0.5)");
   paintStrip(ctx, 0.04, 0.07, NIGHT_NEAR, 600, "rgba(226, 176, 62, 0.5)");
-  for (let distance = 0.8; distance < NIGHT_FAR; distance += 2.6) {
-    paintStrip(ctx, -1.15, -1.1, distance, distance + 1, "rgba(255, 255, 255, 0.42)");
-    paintStrip(ctx, 1.1, 1.15, distance, distance + 1, "rgba(255, 255, 255, 0.42)");
+}
+
+// The things that slide toward the camera as it glides forward: the lane dashes and the street lamps.
+// "night.travel % DASH_GAP" is how far we are into the current dash, so the pattern repeats smoothly.
+function drawRoadside(ctx) {
+  const dashShift = night.travel % DASH_GAP;
+  for (let far = NIGHT_NEAR + DASH_GAP - dashShift; far < NIGHT_FAR; far += DASH_GAP) {
+    const near = Math.max(NIGHT_NEAR, far - 1);            // each dash is 1 long
+    paintStrip(ctx, -1.15, -1.1, near, far, "rgba(255, 255, 255, 0.42)");
+    paintStrip(ctx, 1.1, 1.15, near, far, "rgba(255, 255, 255, 0.42)");
   }
 
-  // 5. Street lamps down both sides: a post, an arm over the road, a glow, and a pool of light below.
-  [42, 26, 16, 10, 6.5, 4.2, 2.8].forEach((distance) => {
+  // Street lamps, far ones first: a post, an arm over the road, a glow, and a pool of light below.
+  const lampShift = night.travel % LAMP_GAP;
+  for (let distance = 0.45 + LAMP_GAP * 8 - lampShift; distance > 0.45; distance -= LAMP_GAP) {
     [-2.9, 2.9].forEach((lane) => {
       const foot = project(lane, distance);
       const tall = night.laneWidth * 2.3 * foot.scale;                        // height of the post on screen
@@ -1394,7 +1410,7 @@ function paintBackdrop() {
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
     });
-  });
+  }
 }
 
 // One car at night: a dark shape, two lamps, and their reflection on the wet road.
@@ -1433,6 +1449,23 @@ function drawNightCar(ctx, car) {
   ctx.globalCompositeOperation = "source-over";
 }
 
+// Rain: thin streaks falling across the whole picture, pushed a little to the left by the wind.
+function drawRain(ctx, dt) {
+  ctx.strokeStyle = "rgba(190, 215, 255, 0.13)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();                                 // one path for every drop, then a single stroke: fast
+  night.rain.forEach((drop) => {
+    drop.y += drop.speed * dt;
+    if (drop.y > 1.1) { drop.y = -0.1; drop.x = Math.random() * 1.2; } // fell off the bottom: start again at the top
+    const x = drop.x * night.width - drop.y * night.height * 0.16;
+    const y = drop.y * night.height;
+    const length = 12 + drop.speed * 14;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - length * 0.16, y + length);
+  });
+  ctx.stroke();
+}
+
 function drawNightRoad(dt) {
   const canvas = document.getElementById("night-road");
   const width = canvas.clientWidth;
@@ -1452,24 +1485,30 @@ function drawNightRoad(dt) {
     paintBackdrop();
   }
   night.time += dt;
+  night.travel += GLIDE * dt;                      // the camera glides forward a little every frame
   const ctx = canvas.getContext("2d");
   ctx.drawImage(night.backdrop, 0, 0);
+  drawRoadside(ctx);
 
+  const jamLength = JAM_CARS * JAM_GAP;
   night.cars.forEach((car) => {
     if (car.away) {
-      // Stop and go: the whole lane creeps forward, stops (brake lights on), then creeps again.
+      // Stop and go: the lane creeps forward, stops, then creeps again. We glide faster than it creeps,
+      // so every car slides toward us and passes under the camera.
       const creep = Math.max(0, Math.sin(night.time * 0.8 + car.beat));
-      car.speed = 1.8 * creep * creep;
-      car.braking = creep < 0.25;
-      car.distance += car.speed * dt;
-      if (car.distance > NIGHT_NEAR + JAM_CARS * JAM_GAP) car.distance -= JAM_CARS * JAM_GAP; // far end: start again under the camera
+      car.speed = 1.6 * creep * creep;
+      car.distance += (car.speed - GLIDE) * dt;
+      if (car.distance < NIGHT_NEAR) car.distance += jamLength;   // passed under the camera: join the far end of the queue
+      // Brake lights ripple back through the queue, the way a real stop-and-go wave does.
+      car.braking = Math.sin(night.time * 2.4 + (car.distance + night.travel) * 0.55 + car.beat) > 0;
     } else {
-      car.distance += car.speed * dt;
-      if (car.distance < NIGHT_NEAR) car.distance += NIGHT_FAR;  // passed under the camera: come back at the horizon
+      car.distance -= (car.speed + GLIDE) * dt;                   // they drive toward us while we glide toward them
+      if (car.distance < NIGHT_NEAR) car.distance += NIGHT_FAR;   // passed under the camera: come back at the horizon
     }
   });
   night.cars.sort((a, b) => b.distance - a.distance); // far cars first, so near cars are drawn on top of them
   night.cars.forEach((car) => drawNightCar(ctx, car));
+  drawRain(ctx, dt);
 }
 
 // The animation loop. The browser calls this before every screen refresh.

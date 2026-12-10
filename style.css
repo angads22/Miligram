@@ -356,6 +356,18 @@ canvas.night-road {
   font-weight: 200; line-height: 0.98; letter-spacing: -0.045em;
 }
 .home-title .accent { color: var(--gold); }
+/* Motion on the Home opening (only for people who have not asked for less motion):
+   the night road fades up out of black and settles, and a soft shine sweeps across "milligram." */
+@media (prefers-reduced-motion: no-preference) {
+  canvas.night-road { animation: night-in 2.6s ease-out both; }
+  .home-title .accent {
+    background: linear-gradient(100deg, var(--gold) 0%, var(--gold) 42%, #fff1cf 50%, var(--gold) 58%, var(--gold) 100%);
+    background-size: 260% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: sheen 6s ease-in-out 1.2s infinite;
+  }
+}
+@keyframes night-in { from { opacity: 0; scale: 1.08; } to { opacity: 1; scale: 1; } }
+@keyframes sheen { 0% { background-position: 100% 0; } 55%, 100% { background-position: 0% 0; } }
 .home-lead { font-size: 1.12rem; line-height: 1.6; color: rgba(243, 239, 229, 0.74); max-width: 46ch; margin: 0 0 34px; font-weight: 300; }
 .home-lead strong { color: #fff; font-weight: 500; }
 .cta-row { display: flex; flex-wrap: wrap; gap: 14px; }
