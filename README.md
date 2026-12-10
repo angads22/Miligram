@@ -22,7 +22,7 @@ Reports, votes and pledges are saved in the browser's `localStorage`, so a refre
 - The **sample reports, pledge counts and simulator road numbers are demo data we wrote**. The site says so on the pages. The tipping-point goal and the dose-card numbers are worked out from those same demo numbers.
 - The simulator is a simplified model. What's real is *how a jam reacts* to small changes, not the exact percentages.
 - The map is a simple drawing of Milton's main roads, not to scale.
-- **Facts cards, checked on 10 Dec 2026:**
+- **Facts cards:** 13 of the 15 cards name a source, and the other two explain our own math and model. Checked on 10 Dec 2026:
   - **Checked against the primary source:** the census numbers, Milton Transit's Sunday service, the Milton GO line, the Halton active-transportation report (38% walk or bike; car is the most common way to school), the Derry Rd 4-to-6-lane widening in Halton's capital plan (target 2031), the HDSB "leave the car a block or two away" advice, and the Sugiyama experiment (22 cars, 230 m).
   - **Checked against a news report:** the Britannia Rd dates (September 2019 start; first phase finished February 2022). They come from a Halton Region spokesperson quoted by Insauga (October 2022).
   - **Removed because we couldn't confirm them:** the earlier "Metrolinx: 20% of morning traffic is the school run" figure, and the Town of Milton drop-off-zone page, which is now offline.
@@ -34,6 +34,7 @@ Reports, votes and pledges are saved in the browser's `localStorage`, so a refre
 | `index.html` | The page structure: header, tabs and the six pages |
 | `style.css` | All the styling |
 | `script.js` | All the logic, in 12 numbered, commented sections. The map is drawn as SVG and the dose card on a `<canvas>`, with no libraries |
+| `PRESENTATION.md` | **Start here for the demo.** The judging sheet mapped to the site, a 5-minute script, and what not to say |
 | `CODE-GUIDE.md` | **Start here for judging round 2.** Explains every part of the code, with a worked example and likely questions |
 | `IDEAS.md` | Our brainstorm and the ideas we didn't build |
 
