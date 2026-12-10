@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Miligram — Milton traffic, fixed in small doses</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2748%27 fill=%27%23b4532a%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2750%27 font-family=%27sans-serif%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27white%27%3Emg%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="site-header">
+    <div class="brand">
+      <span class="logo">mg</span>
+      <div>
+        <h1>Miligram</h1>
+        <p class="tagline">Milton traffic, fixed in small doses.</p>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="feed">Reports</button>
+      <button class="tab" data-view="spots">Hot Spots</button>
+      <button class="tab" data-view="sim">Simulator</button>
+      <button class="tab" data-view="pledge">Pledge</button>
+      <button class="tab" data-view="facts">Facts</button>
+      <button class="tab" data-view="about">Why?</button>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- ===== VIEW 1: REPORTS (the feed) ===== -->
+    <section id="view-feed" class="view active">
+      <div class="hero">
+        <h2>Every car is a milligram.</h2>
+        <p>One car is nothing. A few hundred extra cars is a traffic jam.
+           Post a <strong>gram</strong>, a short report about a traffic problem in Milton.
+           If it bugs you too, press <strong>+1 mg</strong> to add weight.
+           The heaviest problems rise to the top.</p>
+        <div class="hero-row">
+          <div class="total-weight">
+            Total weight reported: <span id="total-mg">0</span> mg
+          </div>
+          <button id="cta-sim" class="btn">See how small changes fix it →</button>
+        </div>
+      </div>
+
+      <p class="demo-note">⚠️ The reports below are <strong>sample reports</strong> we wrote for the demo. Anything you post is saved only in your own browser.</p>
+
+      <!-- Form for posting a new gram -->
+      <form id="gram-form" class="card form">
+        <label for="gram-text">Where is traffic a problem?</label>
+        <textarea id="gram-text" maxlength="140" rows="2"
+          placeholder="e.g. The left-turn light only lets four cars through." required></textarea>
+        <div class="form-row">
+          <select id="gram-category" aria-label="Kind of problem" required></select>
+          <select id="gram-road" aria-label="Road" required></select>
+          <span id="char-count">0/140</span>
+          <button type="submit" class="btn">Post gram</button>
+        </div>
+      </form>
+
+      <!-- Filters -->
+      <div class="filters">
+        <input id="search" type="search" placeholder="Search reports…" aria-label="Search reports" />
+        <select id="filter-category" aria-label="Filter by kind"></select>
+        <select id="sort" aria-label="Sort">
+          <option value="weight">Heaviest first</option>
+          <option value="new">Newest first</option>
+        </select>
+      </div>
+
+      <!-- The list of grams gets drawn here by script.js -->
+      <ul id="gram-list" class="gram-list"></ul>
+      <p id="empty-msg" class="empty hidden">No reports match. Be the first to post one!</p>
+    </section>
+
+    <!-- ===== VIEW 2: HOT SPOTS ===== -->
+    <section id="view-spots" class="view">
+      <div class="hero">
+        <h2>Where does the weight pile up?</h2>
+        <p>Every +1 mg is added to its road. The longer the bar, the more people
+           are stuck with the same problem. This is the evidence the Town can act on.</p>
+      </div>
+      <div class="card">
+        <h3>By road</h3>
+        <div id="road-chart" class="bar-chart"></div>
+      </div>
+      <div class="card">
+        <h3>By kind of problem</h3>
+        <div id="cat-chart" class="bar-chart"></div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 3: SIMULATOR ===== -->
+    <section id="view-sim" class="view">
+      <div class="hero">
+        <h2>What if a few of us changed one small thing?</h2>
+        <p>A road works fine until it's full. After that, every extra car joins a line.
+           Pick a road and move the sliders to see what happens when a small share of
+           drivers change their trip.</p>
+      </div>
+
+      <div class="card">
+        <label for="sim-road" class="field-label">Road</label>
+        <select id="sim-road"></select>
+        <p id="sim-road-note" class="hint"></p>
+
+        <div class="slider-row">
+          <label for="slider-carpool">🤝 Share a ride: <strong id="value-carpool">0%</strong> of drivers</label>
+          <input type="range" id="slider-carpool" min="0" max="30" value="0" />
+          <small>Two people in one car means one car fewer.</small>
+        </div>
+        <div class="slider-row">
+          <label for="slider-active">🚲 Walk, bike or bus: <strong id="value-active">0%</strong> of drivers</label>
+          <input type="range" id="slider-active" min="0" max="30" value="0" />
+          <small>These trips leave the road completely.</small>
+        </div>
+        <div class="slider-row">
+          <label for="slider-shift">⏰ Shift the trip by 30 minutes: <strong id="value-shift">0%</strong> of drivers in the busiest times</label>
+          <input type="range" id="slider-shift" min="0" max="30" value="0" />
+          <small>Half leave 30 minutes earlier and half leave 30 minutes later.</small>
+        </div>
+        <button id="sim-reset" class="btn ghost" type="button">Reset sliders</button>
+      </div>
+
+      <div class="card">
+        <h3>The result</h3>
+        <p id="sim-headline" class="headline"></p>
+        <p class="hint">Based on our own estimated numbers, not real traffic counts. The point is how the jam <em>reacts</em> to small changes.</p>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-label">Total hours all drivers lose in the jam each morning</div>
+            <div class="stat-value"><span id="hours-before" class="before-text"></span> → <span id="hours-after" class="after-text"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Longest wait</div>
+            <div class="stat-value"><span id="wait-before" class="before-text"></span> → <span id="wait-after" class="after-text"></span></div>
+          </div>
+          <div class="stat">
+            <div class="stat-label">Jam is gone by</div>
+            <div class="stat-value"><span id="end-before" class="before-text"></span> → <span id="end-after" class="after-text"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Cars stuck in the jam, through the morning</h3>
+        <p class="legend">
+          <span class="swatch before"></span> Today
+          <span class="swatch after"></span> With small changes
+        </p>
+        <div id="sim-chart" class="col-chart"></div>
+      </div>
+
+      <div class="card">
+        <h3>Watch the rush hour</h3>
+        <div class="play-row">
+          <button id="play-btn" class="btn" type="button">▶ Play the morning</button>
+          <input type="range" id="time-slider" min="0" max="15" value="9" aria-label="Time of morning" />
+          <strong id="clock"></strong>
+        </div>
+        <div class="lane-label">Today</div>
+        <div id="lane-before" class="lane"></div>
+        <div class="lane-label">With small changes</div>
+        <div id="lane-after" class="lane"></div>
+        <p class="hint">1 🚗 = 10 cars waiting. The numbers are estimates for the demo, not real traffic counts.</p>
+      </div>
+    </section>
+
+    <!-- ===== VIEW 4: PLEDGE ===== -->
+    <section id="view-pledge" class="view">
+      <div class="hero">
+        <h2>Add your milligram.</h2>
+        <p>The simulator shows it only takes a small share of drivers. Pick one small change
+           you can actually keep. Every pledge takes trips out of the worst jams.</p>
+      </div>
+      <div class="card">
+        <div class="goal-text">
+          <strong id="trips-saved">0</strong> rush-hour car trips taken out of the jam every week
+          <span class="muted">· goal: <span id="goal-number"></span> · demo numbers</span>
+        </div>
+        <div class="bar-track big"><div id="goal-fill" class="bar-fill"></div></div>
+      </div>
+      <div id="pledge-list" class="pledge-list"></div>
+    </section>
+
+    <!-- ===== VIEW 5: FACTS ===== -->
+    <section id="view-facts" class="view">
+      <div class="hero">
+        <h2>Traffic facts</h2>
+        <p>Why small changes work, and why building more lanes isn't enough. Tap a card to flip it.</p>
+      </div>
+      <div id="facts-grid" class="guide-grid"></div>
+    </section>
+
+    <!-- ===== VIEW 6: ABOUT ===== -->
+    <section id="view-about" class="view">
+      <div class="card about">
+        <h2>Why Miligram?</h2>
+        <p><strong>The problem:</strong> Milton has grown faster than its roads. Most people drive,
+          and most of them drive at the same time. Widening roads takes years and costs millions.</p>
+        <p><strong>Our idea:</strong> a jam isn't caused by all the cars. It's caused by the
+          <em>last few</em> cars that push a road over its limit. So we don't need everyone to change.
+          We need a small share of people to change one small thing.</p>
+        <p><strong>How Miligram does it:</strong></p>
+        <ol>
+          <li><strong>Reports:</strong> residents post where traffic is a problem and add weight with +1 mg.</li>
+          <li><strong>Hot Spots:</strong> the weight adds up per road, so the worst spots are obvious.</li>
+          <li><strong>Simulator:</strong> shows how much a jam shrinks when a few drivers carpool, walk, bike, bus, or shift their trip.</li>
+          <li><strong>Pledge:</strong> people commit to one small change, and the trips saved add up.</li>
+        </ol>
+        <p><strong>The name:</strong> <em>Mil</em>ton + <em>gram</em>. A milligram is tiny. So is one car.
+          Together they weigh a lot.</p>
+        <p><strong>Built with:</strong> HTML, CSS and plain JavaScript. Reports and pledges are saved in your
+          browser with <code>localStorage</code>.</p>
+        <button id="reset-btn" class="btn ghost" type="button">Reset demo data</button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>Made for Milton HaCKSS · Reimagining Milton</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
