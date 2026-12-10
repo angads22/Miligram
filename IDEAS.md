@@ -4,6 +4,8 @@
 
 **What the name means:** *Mil*ton + *gram*. A milligram is tiny, and Milton's problems are mostly tiny too: a bus that comes 5 minutes after the GO train leaves, a crosswalk with no light near a school, a trail nobody new in town has heard of. None of these is big enough to make the news. Together they make up what it's like to live here. Miligram is about the **small things** in Milton.
 
+> **Update:** we narrowed the idea to **traffic**. The final site is described in `README.md`. The brainstorm below is the original one, kept for reference. Ideas 1 (GO Gap), 5 (Crosswalk Watch) and the school-run angle fed into the traffic version.
+
 ---
 
 ## The idea we built: a scale for Milton's small problems

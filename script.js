@@ -63,13 +63,13 @@ const SEED_GRAMS = [
 const SIM_ROADS = [
   {
     name: "Derry Rd (main road)",
-    note: "A big 4-lane road on a weekday morning.",
+    note: "A busy main road on a weekday morning.",
     capacity: 450,
     arrivals: [180, 230, 290, 350, 410, 460, 500, 530, 540, 510, 460, 400, 340, 300, 260, 230],
   },
   {
     name: "Thompson Rd (school and work traffic)",
-    note: "A 2-lane road that gets school traffic and work traffic at the same time.",
+    note: "A smaller road that gets school traffic and work traffic at the same time.",
     capacity: 300,
     arrivals: [90, 120, 160, 210, 260, 300, 340, 370, 350, 300, 250, 210, 180, 160, 150, 140],
   },
@@ -84,7 +84,7 @@ const SIM_ROADS = [
 // Small changes people can pledge.
 // tripsPerWeek = rush-hour car trips one person takes out of the jam each week.
 const PLEDGES = [
-  { id: "carpool", emoji: "🤝", title: "Share a ride twice a week", why: "Two people in one car. You and your carpool buddy remove one car trip each, twice a week.", tripsPerWeek: 1 },
+  { id: "carpool", emoji: "🤝", title: "Share a ride twice a week", why: "Two people, one car. Do it twice a week and you take about 1 car trip a week off the road.", tripsPerWeek: 1 },
   { id: "active", emoji: "🚲", title: "Walk, bike or bus twice a week", why: "Two days a week, your car trip leaves the road completely.", tripsPerWeek: 2 },
   { id: "shift", emoji: "⏰", title: "Leave 30 minutes earlier or later", why: "Your 5 trips a week move out of the busiest half hour.", tripsPerWeek: 5 },
   { id: "stride", emoji: "🏫", title: "Get dropped off a block away and walk", why: "Your 5 drop-offs a week stay out of the line in front of the school.", tripsPerWeek: 5 },
@@ -94,15 +94,18 @@ const PLEDGES = [
 const SEED_PLEDGE_COUNTS = { carpool: 34, active: 52, shift: 21, stride: 46 };
 const PLEDGE_GOAL = 1000; // trips per week we are aiming for
 
-// Fact cards: front = topic, back = explanation
+// Fact cards: front = topic, back = explanation, source = where the fact comes from.
+// Cards with a source were checked against it. Cards without one are explanations of how traffic works.
 const FACTS = [
   { emoji: "⚖️", title: "Why does one car matter?", back: "A road works fine until it's full. Once more cars arrive than can get through, every extra car joins a line, and the line keeps growing until rush hour ends." },
-  { emoji: "🛣️", title: "Why not just add lanes?", back: "Wider roads make driving easier, so more people drive, and the road fills up again. Traffic researchers call this induced demand." },
+  { emoji: "🛣️", title: "Why not just add lanes?", back: "Wider roads make driving easier, so more people drive, and the road fills up again (traffic researchers call this induced demand). Halton Region started widening Britannia Rd to six lanes in 2019, and parts of it are still under construction.", source: "Halton Region, Britannia Road project page" },
   { emoji: "👻", title: "Phantom jams", back: "On a busy road, one driver braking hard makes the driver behind brake too. The slowdown travels backwards like a wave, even with no crash." },
   { emoji: "🤝", title: "Carpool math", back: "Two people sharing one car removes a whole car. If 1 in 10 drivers paired up, 1 in 20 cars would disappear." },
-  { emoji: "🏫", title: "The school run", back: "Near a school, almost every car arrives in the same half hour. Getting dropped off a block away keeps that car out of the line." },
+  { emoji: "🏫", title: "The school run", back: "Near a school, almost every car arrives in the same half hour. The Town of Milton says drop-off zones at select schools are meant to improve safety and reduce congestion, and the Halton District School Board suggests \"Walk a Block\" drop-offs.", source: "Town of Milton, School traffic safety page" },
+  { emoji: "🚶", title: "Do kids walk to school?", back: "In 2019, 38% of Halton kids aged 3 to 17 said they walked, biked or used another active way to get to school at least once in the past week.", source: "Halton Region, Active transportation among children and youth" },
   { emoji: "⏰", title: "The 30-minute trick", back: "Rush hour is a spike, not a flat line. Moving a trip 30 minutes away from the peak takes a car out of the worst part." },
-  { emoji: "📈", title: "Milton keeps growing", back: "Milton is one of the fastest-growing towns in Canada. New houses get built much faster than new roads." },
+  { emoji: "📈", title: "Milton keeps growing", back: "Milton had 132,979 people in the 2021 census, up 20.7% from 110,128 in 2016. New houses get built much faster than new roads.", source: "Statistics Canada 2021 census, as reported by Halton Region" },
+  { emoji: "🚆", title: "GO train and local bus", back: "Metrolinx describes the Milton GO line as weekday rush-hour service. Milton Transit has run seven days a week since September 7, 2025, when Sunday service started.", source: "Metrolinx; Town of Milton news release" },
   { emoji: "🧮", title: "How our simulator works", back: "Every 15 minutes, cars arrive and the road lets a fixed number through. Whatever is left over waits for the next 15 minutes. Traffic engineers call this a queue model." },
 ];
 
@@ -513,7 +516,8 @@ function renderSim() {
 
   if (carpool === 0 && active === 0 && shift === 0) {
     setText("sim-headline", "Move a slider to see what a small change does.");
-  } else if (carsCut === 0) {
+  } else if (carpool === 0 && active === 0) {
+    // Only the "shift" slider is used: same number of cars, just spread out over the morning
     setText("sim-headline", "Same number of cars, just spread out: " + waitCut + "% less time stuck in traffic.");
   } else {
     setText("sim-headline", "Only " + carsCut + "% fewer cars, but " + waitCut + "% less time stuck in traffic.");
