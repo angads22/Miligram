@@ -434,6 +434,7 @@ function handleSubmit(event) {
   if (!text) {
     alert("Write a short report first."); // the box only had spaces
     textBox.value = "";
+    updateCharCount();
     textBox.focus();
     return;
   }
@@ -654,7 +655,8 @@ function renderSim() {
     // Only the "shift" slider is used: same number of cars, just spread out over the morning
     setText("sim-headline", "Same number of cars, just spread out: " + result);
   } else {
-    setText("sim-headline", "Only " + carsCut + "% fewer cars, but " + result);
+    const fewerCars = carsCut === 0 ? "Barely any fewer cars" : "Only " + carsCut + "% fewer cars";
+    setText("sim-headline", fewerCars + ", but " + result);
   }
 
   // The key insight: only a small share of the cars is "extra"
@@ -717,7 +719,7 @@ function drawLane(id, carsWaiting) {
   }
   const iconCount = Math.ceil(cars / CARS_PER_ICON); // one car icon for every 10 cars
   for (let i = 0; i < iconCount; i++) lane.appendChild(icon("car"));
-  lane.appendChild(el("span", "lane-text", cars + " cars waiting"));
+  lane.appendChild(el("span", "lane-text", cars + (cars === 1 ? " car waiting" : " cars waiting")));
 }
 
 // Show "Play the morning" or "Stop" on the play button, with the matching icon
