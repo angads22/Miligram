@@ -584,6 +584,7 @@ function applyChanges(road, carpool, active, shift) {
     fewerCars.push(cars);
   });
 
+  // Example: Derry at 8:00 has 540 cars and room for 450. Shifting 25% moves 135 cars: 67.5 go to 7:30 and 67.5 to 8:30.
   // Step 2: in every slot that is over the limit TODAY, some drivers move their trip
   // 30 minutes away (SHIFT_SLOTS slots). Half go earlier and half go later.
   // (Some may land in another busy slot, which is why shifting helps less than removing cars.)
@@ -856,7 +857,7 @@ function renderPledges() {
     info.append(
       iconText("h3", "", p.icon, p.title),
       el("p", "", p.why),
-      el("p", "muted", count + (count === 1 ? " person pledged" : " people pledged") + " · " + count * p.tripsPerWeek + (count * p.tripsPerWeek === 1 ? " trip a week" : " trips a week"))
+      el("p", "muted", count + " pledged (sample) · " + count * p.tripsPerWeek + (count * p.tripsPerWeek === 1 ? " trip a week" : " trips a week"))
     );
 
     const btn = el("button", "btn", "I pledge");
@@ -1124,6 +1125,8 @@ function updateRoad(road, dt) {
   for (let lane = 0; lane < 2; lane++) {
     const want = lane === 0 ? Math.ceil(road.waiting / 2) : Math.floor(road.waiting / 2);
     // The cars waiting in this lane, front car first (the one with the biggest x)
+    // "line" is a copy of this lane's waiting cars, so line.shift() only edits the copy.
+    // Setting leaving = true (just below) is what makes a car drive off.
     const line = road.cars.filter((c) => c.lane === lane && !c.leaving).sort((a, b) => b.x - a.x);
 
     if (tick && line.length < want) road.cars.push(newCar(road, lane, -half)); // a car arrives from the left
@@ -1425,7 +1428,7 @@ function renderPhone() {
   // Screen 0: the three heaviest reports
   const reports = document.getElementById("screen-0");
   reports.innerHTML = "";
-  reports.appendChild(el("p", "m-title", "Heaviest reports"));
+  reports.appendChild(el("p", "m-title", "Sample reports"));
   grams.slice().sort((a, b) => b.weight - a.weight).slice(0, 3).forEach((g) => {
     const weight = el("div", "m-weight", g.weight);
     weight.appendChild(el("small", "", "mg"));
@@ -1439,7 +1442,7 @@ function renderPhone() {
   // Screen 1: the roads with the most weight
   const spots = document.getElementById("screen-1");
   spots.innerHTML = "";
-  spots.appendChild(el("p", "m-title", "Where the weight piles up"));
+  spots.appendChild(el("p", "m-title", "Sample hot spots"));
   const rows = weightBy("road").slice(0, 5);
   const max = biggest(rows.map((r) => r.value));
   rows.forEach((r) => {
@@ -1555,6 +1558,7 @@ function resetDemo() {
   showView("feed");
 }
 
+// Wire up every button and slider, then open the page named in the address
 function init() {
   // Turn every <span data-icon="..."> in index.html into its SVG icon
   document.querySelectorAll("[data-icon]").forEach((spot) => spot.replaceWith(icon(spot.dataset.icon)));

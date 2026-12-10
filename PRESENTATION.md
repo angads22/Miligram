@@ -10,8 +10,10 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 1. Open the live site on the device you'll present from. Hard-refresh with Ctrl+Shift+R so you have the latest version.
 2. Open **Why?** and press **Reset demo data**, then confirm. This makes your screen match the numbers in this guide (Reports shows **Total weight reported: 260 mg**).
 3. Go back to **Home** (click the Miligram name at the top left). Start there.
-4. Make the window wide (a laptop screen or a projector). The phone and the car dashboard on Home look best wide.
-5. Decide who explains the code. The slides say round 2 only needs **one** person who can explain it. That person reads `CODE-GUIDE.md`, section 8 (the simulator) and section 12 (the road pictures), twice.
+4. If Wi-Fi fails, open `index.html` from a downloaded copy of the repo (GitHub: Code, Download ZIP). It works offline. Keep one copy on the presenting laptop and one on a USB stick.
+5. On a phone, swipe the tab bar sideways to reach Pledge, Facts and Why?.
+6. Make the window wide (a laptop screen or a projector). The phone and the car dashboard on Home look best wide.
+7. Decide who explains the code. The slides say round 2 only needs **one** person who can explain it. That person reads `CODE-GUIDE.md`, section 8 (the simulator) and section 12 (the road pictures), twice.
 
 ---
 

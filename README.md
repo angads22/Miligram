@@ -2,6 +2,8 @@
 
 **Milton traffic, fixed in small doses.** Our entry for Milton HaCKSS, on the theme *Reimagining Milton*.
 
+**Live site:** https://angads22.github.io/Miligram/
+
 A traffic jam isn't made by all the cars. It's made by the **last few** cars that push a road past its limit. So fixing it doesn't take everyone, only a small share of drivers changing one small thing. A car is tiny, like a milligram (*Mil*ton + *gram*), and together they weigh a lot.
 
 ## What the site does
@@ -38,8 +40,6 @@ Navigation apps serve the driver in the car. Miligram is built for the people wh
 The code is only HTML, CSS and JavaScript. There is no build step and nothing to install: no libraries, no downloaded fonts, no image files. The roads, the phone and the dashboard are drawn with code. If a device is set to reduce motion, the animations switch off.
 
 ## Running it
-**Live site:** https://angads22.github.io/Miligram/
-
 You don't need to install or build anything. To run it on your own computer, open `index.html` in a browser.
 
 ### Hosting: GitHub Pages

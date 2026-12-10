@@ -65,7 +65,7 @@
                 <div class="figure-label">lost by all drivers each morning.</div>
               </div>
             </div>
-            <p class="fine">Numbers come from our Derry Rd model. They are estimates, not real traffic counts.</p>
+            <p class="fine">Estimates from our Derry Rd model, not real traffic counts. Reports and pledges are samples.</p>
           </div>
 
           <div class="stage-phone">
@@ -149,7 +149,7 @@
                   </aside>
                   <div class="cp-main">
                     <div class="cp-card cp-road">
-                      <div class="cp-label">Derry Rd · ahead</div>
+                      <div class="cp-label">Concept · Derry Rd ahead</div>
                       <canvas id="car-road" class="road" role="img" aria-label="Animated road showing the line of cars ahead"></canvas>
                       <div class="cp-meter">
                         <div class="cp-meter-top"><span>Delay</span><span id="cp-meter-label">No delay</span></div>
@@ -289,7 +289,7 @@
           <div class="total-weight">
             Total weight reported: <span id="total-mg">0</span> mg
           </div>
-          <button id="cta-sim" class="btn">See how small changes fix it →</button>
+          <button id="cta-sim" class="btn">See what small changes do →</button>
         </div>
       </div>
 
@@ -315,7 +315,7 @@
         <p class="hint"><strong>Who feels it:</strong> commuters, parents on the school run, students, and everyone who just moved to Milton.</p>
       </div>
 
-      <p class="demo-note"><span data-icon="alert"></span> The reports below are <strong>sample reports</strong> we wrote for the demo. Anything you post is saved only in your own browser.</p>
+      <p class="demo-note"><span data-icon="alert"></span> The reports below are <strong>sample reports</strong> we wrote for the demo. Anything you post is saved only in your own browser. Please don't include names or licence plates.</p>
 
       <!-- Form for posting a new gram -->
       <form id="gram-form" class="card form">
@@ -379,7 +379,7 @@
         <p id="sim-road-note" class="hint"></p>
 
         <div class="presets">
-          <span class="field-label">Try a quick fix:</span>
+          <span class="field-label">Try a quick change:</span>
           <button type="button" class="btn ghost preset" data-carpool="10" data-active="0" data-shift="0"><span data-icon="users"></span> 1 in 10 share a ride</button>
           <button type="button" class="btn ghost preset" data-carpool="0" data-active="10" data-shift="0"><span data-icon="bike"></span> 1 in 10 walk, bike or bus</button>
           <button type="button" class="btn ghost preset" data-carpool="0" data-active="0" data-shift="25"><span data-icon="clock"></span> 1 in 4 shift 30 min</button>
@@ -533,7 +533,7 @@
 
         <h3>Our approach, and its limits</h3>
         <ul>
-          <li><strong>Why a simple model:</strong> we used a queue model that every student on the team can explain line by line.</li>
+          <li><strong>Why a simple model:</strong> we used a simple queue model so the whole thing can be explained line by line.</li>
           <li><strong>What's estimated:</strong> the road capacities and arrival counts in the simulator are our own estimates, and the reports and pledge counts are sample data. What's real is how a jam <em>reacts</em> to a small change.</li>
           <li><strong>What it leaves out:</strong> drivers switching routes, crashes, traffic light timing, and people who start driving because the road clears.</li>
           <li><strong>Next steps (planned, not built):</strong> a public traffic data API for real starting numbers instead of our estimates; phone location and GPS, with permission, so jams are found automatically instead of reported by hand; and a shared database so everyone sees the same reports.</li>

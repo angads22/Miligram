@@ -86,7 +86,7 @@ h1, h2, h3, h4 { font-family: var(--display); font-weight: 400; letter-spacing: 
 }
 .tab {
   position: relative; background: transparent; border: none; cursor: pointer;
-  padding: 12px 14px;
+  padding: 14px 14px;
   font: inherit; font-size: 0.68rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; white-space: nowrap;
   color: rgba(243, 239, 230, 0.6);
   transition: color 0.3s;
@@ -176,7 +176,7 @@ textarea { width: 100%; resize: vertical; }
 .weigh { display: flex; flex-direction: column; align-items: center; min-width: 84px; }
 .weigh-btn {
   background: transparent; color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
-  padding: 6px 12px; font: inherit; font-weight: 600; font-size: 0.74rem; letter-spacing: 0.06em; white-space: nowrap; cursor: pointer;
+  padding: 13px 14px; font: inherit; font-weight: 600; font-size: 0.74rem; letter-spacing: 0.06em; white-space: nowrap; cursor: pointer;
   transition: background 0.3s, color 0.3s, transform 0.2s var(--ease), border-color 0.3s;
 }
 .weigh-btn:hover { border-color: var(--ink); }
@@ -233,9 +233,11 @@ textarea { width: 100%; resize: vertical; }
 .slider-row { margin: 22px 0; }
 .slider-row label { display: block; margin-bottom: 4px; }
 .slider-row small { color: var(--muted); }
+input[type="range"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 input[type="range"] { width: 100%; padding: 0; border: none; background: transparent; accent-color: var(--ink); box-shadow: none; }
 
 /* ---------- Simulator: results ---------- */
+#sim-headline { scroll-margin-bottom: 80px; }
 .headline { font-family: var(--display); font-size: 1.7rem; font-weight: 300; line-height: 1.2; margin: 0 0 16px; letter-spacing: -0.01em; }
 .headline.bump { animation: pop 0.5s var(--ease); }
 @keyframes pop { from { opacity: 0.4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -293,7 +295,7 @@ canvas.road { display: block; width: 100%; height: 108px; }
 /* ---------- Simulator quick-fix buttons ---------- */
 .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0 4px; }
 .presets .field-label { margin: 0; width: 100%; }
-.preset { padding: 9px 16px; font-size: 0.68rem; }
+.preset { padding: 14px 16px; font-size: 0.68rem; }
 
 /* ---------- About page ---------- */
 .about h3 { margin: 28px 0 10px; }
@@ -364,7 +366,7 @@ canvas.bokeh {
 .figure-num { font-family: var(--display); font-size: clamp(2.1rem, 4vw, 3.1rem); font-weight: 300; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .arrow-text { font-size: 0.5em; color: var(--gold); }
 .figure-label { font-size: 0.72rem; color: rgba(243, 239, 229, 0.6); margin-top: 8px; max-width: 18ch; line-height: 1.4; }
-.fine { font-size: 0.7rem; letter-spacing: 0.04em; color: rgba(243, 239, 229, 0.72); margin: 22px 0 0; }
+.fine { font-size: 0.78rem; letter-spacing: 0.03em; color: rgba(243, 239, 229, 0.75); margin: 22px 0 0; }
 
 /* The phone rises from the bottom edge of the stage and is cut off by it */
 .stage-phone { --clip: 44px; position: relative; display: flex; flex-direction: column; align-items: center; align-self: end; margin-bottom: calc(-1 * var(--clip)); }
@@ -400,8 +402,10 @@ canvas.bokeh {
 .m-big { font-family: var(--display); font-size: 4rem; font-weight: 300; line-height: 1; letter-spacing: -0.04em; margin: 4px 0 2px; }
 .m-note { font-size: 0.72rem; color: var(--muted); margin: 0 0 14px; }
 
-.phone-dots { display: flex; gap: 8px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--clip) + 22px); z-index: 3; }
+.phone-dots { display: flex; gap: 18px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--clip) + 22px); z-index: 3; }
 .dot { width: 7px; height: 7px; padding: 0; border: none; border-radius: 999px; background: rgba(18, 21, 19, 0.35); cursor: pointer; transition: width 0.4s var(--ease), background 0.3s; }
+.dot { position: relative; }
+.dot::after { content: ""; position: absolute; inset: -18px -9px; }   /* a bigger invisible area to tap */
 .dot.active { width: 26px; background: var(--gold-deep); }
 .dot:focus-visible { outline: 1px solid var(--gold); outline-offset: 3px; }
 
@@ -566,7 +570,7 @@ canvas.bokeh {
   .compare td:first-child { font-weight: 600; }
   .compare td + td::before { content: attr(data-label); display: block; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-top: 4px; }
   .wrap { padding-left: 18px; padding-right: 18px; }
-  .tab { padding: 12px 10px; letter-spacing: 0.12em; }
+  .tab { padding: 14px 10px; letter-spacing: 0.12em; }
   .flip { height: 250px; }
   .cta-row .btn { flex: 1 1 100%; justify-content: center; }
   footer { letter-spacing: 0.14em; text-wrap: balance; }
