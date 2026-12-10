@@ -52,6 +52,9 @@ The site is plain static files with relative links (`style.css` and `script.js` 
 - To update the site, merge a pull request into `main`. Pages republishes by itself, usually within a minute or two. If the page looks old, do a hard refresh (Ctrl+Shift+R).
 - If the site shows a 404, check that **Settings → Pages** points at `main` and `/ (root)`, and that `index.html` is in the root of the repo (it is).
 
+## Credits
+- **Icons:** [Lucide](https://lucide.dev), ISC License, Copyright (c) Lucide Contributors. Some Lucide icons derive from [Feather](https://feathericons.com), MIT License, Copyright (c) 2013-2023 Cole Bemis. The SVG paths are pasted into `ICONS` in `script.js`, and a few (play, stop, traffic light) were simplified or hand-drawn.
+
 ## Sources used in the Facts cards
 **Local**
 - Statistics Canada 2021 Census, as reported by Halton Region: Milton's population and growth.
