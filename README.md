@@ -14,7 +14,7 @@ A traffic jam isn't made by all the cars. It's made by the **last few** cars tha
 ## Honest about the data
 - The **sample reports, pledge counts and simulator road numbers are demo data we wrote**. The site says so on the pages.
 - The simulator is a simplified model. What's real is *how a jam reacts* to small changes, not the exact percentages.
-- The **Facts** cards that name a source (Statistics Canada, Halton Region, Town of Milton, Metrolinx and the research papers listed at the bottom) were checked against those sources. A few were checked from search summaries rather than the full pages, so open each source once before presenting.
+- The **Facts** cards that name a source (Statistics Canada, Halton Region, Town of Milton, Metrolinx and the research papers listed at the bottom) were checked against those sources. 13 of the 15 cards name a source, and the other two explain our own math and model. A few facts were checked from search summaries rather than the full pages, so open each source once before presenting.
 
 ## Files
 | File | What it does |

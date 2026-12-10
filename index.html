@@ -85,7 +85,7 @@
 
       <!-- Filters -->
       <div class="filters">
-        <input id="search" type="search" placeholder="Search reports…" aria-label="Search reports" />
+        <input id="search" type="search" placeholder="Search by words or road…" aria-label="Search reports" />
         <select id="filter-category" aria-label="Filter by kind"></select>
         <select id="sort" aria-label="Sort">
           <option value="weight">Heaviest first</option>
@@ -95,7 +95,7 @@
 
       <!-- The list of grams gets drawn here by script.js -->
       <ul id="gram-list" class="gram-list"></ul>
-      <p id="empty-msg" class="empty hidden">No reports match. Be the first to post one!</p>
+      <p id="empty-msg" class="empty hidden">No reports match your search or filter.</p>
     </section>
 
     <!-- ===== VIEW 2: HOT SPOTS ===== -->
@@ -103,7 +103,8 @@
       <div class="hero">
         <h2>Where does the weight pile up?</h2>
         <p>Every +1 mg is added to its road. The longer the bar, the more people
-           are stuck with the same problem. This is the evidence the Town can act on.</p>
+           are stuck with the same problem. Right now these bars come from the sample reports,
+           but this is the kind of evidence the Town could act on.</p>
       </div>
       <div class="card">
         <h3>By road</h3>
@@ -157,7 +158,7 @@
 
       <div class="card">
         <h3>The result</h3>
-        <p id="sim-headline" class="headline"></p>
+        <p id="sim-headline" class="headline" aria-live="polite"></p>
         <p id="sim-excess" class="insight"></p>
         <p class="hint">Based on our own estimated numbers, not real traffic counts. The point is how the jam <em>reacts</em> to small changes.</p>
         <div class="stats">
