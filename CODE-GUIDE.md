@@ -1,8 +1,8 @@
 # Code guide: what every part does
 
-Use this to explain the project in judging round 2. The site is **3 files**: `index.html` (what's on the page), `style.css` (how it looks), `script.js` (what it does). There are no libraries and no build step.
+Use this to explain the project in judging round 2. The site is **3 files**: `index.html` (what's on the page), `style.css` (how it looks), `script.js` (what it does). There are no libraries, no fonts to download and no images: even the roads are drawn with code. There is no build step.
 
-**One-sentence version:** the HTML is the skeleton, the CSS is the paint, and the JavaScript fills the skeleton with data and reacts when you click.
+**One-sentence version:** the HTML is the skeleton, the CSS is the paint, and the JavaScript fills the skeleton with data, draws the roads, and reacts when you click.
 
 ---
 
@@ -11,21 +11,29 @@ Use this to explain the project in judging round 2. The site is **3 files**: `in
 | Part | What it does |
 |---|---|
 | `<head>` | The page title, the tab icon (a tiny inline picture, so no extra file), and the link to `style.css`. |
-| `<header>` with 6 `.tab` buttons | The navigation. Each button has `data-view="..."`, our own label that JavaScript reads as `tab.dataset.view` to know which section to show. |
-| `<section id="view-feed">` | **Reports** page: the *Problem in Milton* card, the form, the search/filter bar, and an empty `<ul id="gram-list">` that JavaScript fills. |
-| `<section id="view-spots">` | **Hot Spots** page: two empty chart boxes. |
-| `<section id="view-sim">` | **Simulator** page: a road dropdown, four quick-fix buttons, three sliders, result boxes, a chart box, and the "play the morning" animation. |
-| `<section id="view-pledge">` | **Pledge** page: a progress bar and an empty list of pledge cards. |
-| `<section id="view-facts">` | **Facts** page: an empty grid of flip cards. |
-| `<section id="view-about">` | **Why?** page: the idea, a table of how we differ from what exists, and our limits. |
+| `<header>` with 7 `.tab` buttons | The navigation. Each button has `data-view="..."`, our own label that JavaScript reads as `tab.dataset.view` to know which section to show. |
+| `<section id="view-home">` | **Home** (the landing page): the dark `.stage` (headline, three big figures, the phone preview and a `<canvas>` for the background lights), a chapter with two road canvases, a chapter with the car-dashboard render, the four steps, "a map answers / Miligram answers", and a closing call to action. |
+| `<section id="view-sim">` | **Simulator**: a road dropdown, four quick-fix buttons, three sliders, result boxes, a chart box, and two road canvases for "play the morning". |
+| `<section id="view-feed">` | **Reports**: the *Problem in Milton* card, the form, the search/filter bar, and an empty `<ul id="gram-list">` that JavaScript fills. |
+| `<section id="view-spots">` | **Hot Spots**: two empty chart boxes. |
+| `<section id="view-pledge">` | **Pledge**: a progress bar and an empty list of pledge cards. |
+| `<section id="view-facts">` | **Facts**: an empty grid of flip cards. |
+| `<section id="view-about">` | **Why?**: the idea, a table of how we differ from what exists, and our limits. |
 | `<script src="script.js">` at the very bottom | Loaded last. The browser reads top to bottom, so every element already exists when the script looks for it with `getElementById`. |
 
-**Useful HTML attributes if asked:**
+**Our own HTML attributes (JavaScript reads them):**
+- `data-view="sim"` on a tab: which page it opens.
+- `data-goto="sim"` on any button or card: "clicking me opens that page". One loop in `init` hooks them all up.
+- `data-icon="car"` on an empty `<span>`: `init` swaps it for the SVG line icon of that name.
+- `data-screen="2"` on a phone dot: which phone screen it shows.
+- `data-carpool`, `data-active`, `data-shift` on the quick-fix buttons: the slider values the button sets.
+
+**Standard attributes if asked:**
 - `required` and `maxlength="140"` on the text box are checked by the browser itself (the 140 limit stops typing).
-- `aria-label` gives a search box or dropdown a name for screen readers, since it has no visible label.
+- `aria-label` gives a search box, dropdown or canvas a name for screen readers, since it has no visible label.
 - `aria-live="polite"` on the simulator headline makes a screen reader read it out when it changes.
 
-**Key idea:** most of the page starts *empty*. The JavaScript draws the content. Only one `.view` section is visible at a time (the one with the class `active`).
+**Key idea:** most pages start *empty*. The JavaScript draws the content. Only one `.view` section is visible at a time (the one with the class `active`).
 
 ---
 
@@ -33,56 +41,64 @@ Use this to explain the project in judging round 2. The site is **3 files**: `in
 
 | Part | What it does |
 |---|---|
-| `:root { --green, --brick, ... }` | Colour variables defined once. Changing `--green` recolours everything green (the header, bars, headings), but not the red, the cream, or the grey road. |
+| `:root { --night, --paper, --gold, --green, --brick, ... }` | Colours defined once. `--brick` is the "today / jam" colour, `--green` is the "with small changes" colour, `--gold` is a small accent, `--night` is the near-black used on dark panels. Change one and every place that uses it changes. `--sans` is the font list (system fonts: nothing to download). |
 | `.view { display: none }` and `.view.active { display: block }` | This is how the tabs work. JavaScript moves the `active` class and CSS does the showing and hiding. |
+| `.site-header { position: sticky; top: 0 }` | The header stays at the top while you scroll. `backdrop-filter: blur()` blurs what passes behind it. |
+| `.tabs::before` | The thin gold line under the active tab. Its position and width come from two CSS variables, `--pill-x` and `--pill-w`, that JavaScript sets. The `transition` makes it glide. |
 | `.card`, `.btn`, `.chip` | Reusable looks for boxes, buttons and little tags. |
 | `.gram.heavy` | The red left border on heavy reports. |
-| `.bar-fill` | The bars in the charts. JavaScript sets each bar's `width`. The `transition` makes the pledge progress bar slide smoothly. (Hot Spots bars are redrawn from scratch each time, so they just appear at their new length.) |
-| `.col`, `.col-bars`, `.col-bar` | The simulator's chart. JavaScript builds one `.col` per time slot, holding two `.col-bar` bars. `.col-bars` uses `align-items: flex-end` so the bars grow up from the bottom, and JavaScript sets each bar's `height`. |
-| `.lane` | The grey "road" that the car icons are drawn on. |
+| `.bar-fill` | The bars in the charts. JavaScript sets each bar's `width`, and the `transition` makes it grow. |
+| `.col`, `.col-bars`, `.col-bar` | The simulator's chart. JavaScript builds one `.col` per time slot. Each holds a `.col-bars` row with two `.col-bar` bars (red = today, green = with changes) and a `.col-label` with the time. `.col-bars` uses `align-items: flex-end` so the bars grow up from the bottom, and JavaScript sets each bar's `height`. The `transition` on `height` makes the bars glide when a slider moves. |
+| `canvas.road` | The size of the road pictures. (What is drawn inside them comes from JavaScript.) |
+| `.reveal` and `.reveal.in` | Start slightly low and invisible, then slide up and fade in. JavaScript adds `in` when the thing scrolls into view. |
+| `.stage::before` and `.stage::after` | Two layers on top of the dark Home opening: a dark vignette at the edges, and fine "film grain" (a tiny inline SVG noise picture at 7% opacity). |
+| `.phone { transform: rotateY(calc(var(--tilt-x) * 14deg)) ... }` | The 3D tilt. JavaScript puts the mouse position into `--tilt-x` and `--tilt-y`, and CSS turns that into a rotation. |
+| `.dash { width: 820px; transform: scale(var(--dash-scale)) }` | The car dashboard is drawn at one fixed size, then shrunk to fit. JavaScript works out `--dash-scale`. |
 | `.flip`, `.flip-inner`, `.face` | The flip cards (below). |
-| `.gram-body { min-width: 0 }` and `overflow-wrap: anywhere` | Lets a very long word wrap instead of stretching the page sideways. |
+| `.gram-body { min-width: 0 }` and `.gram-body p { overflow-wrap: anywhere }` | `min-width: 0` lets the text column shrink inside the flex row. `overflow-wrap: anywhere` lets a very long word wrap instead of stretching the page sideways. |
 | `.guide-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) }` | "Fit as many columns as you can, each at least 220 px wide, and share the leftover space equally." That's what makes the cards re-flow on a phone. |
-| `@media (max-width: 520px)` | Phone layout: the result boxes stack in one column. |
+| `@media (max-width: 980px)`, `720px`, `520px` | Smaller screens. At 980 the Home opening stacks into one column. At 720 the tab bar takes the full width and "a map / Miligram answers" stack. At 520 everything becomes one column, each pledge card puts its button under the text, and the Hot Spots label and number columns get narrower. |
+| `@media (prefers-reduced-motion: reduce)` | If the person asked their device for less motion, this switches off every CSS animation and transition. |
 
 **How a flip card works:** a `.flip` box holds a `.flip-inner`, which holds two `.face` boxes stacked on top of each other (`position: absolute; inset: 0` stretches each to all four edges). The back face is pre-rotated 180°. `backface-visibility: hidden` hides whichever face is turned away. Clicking adds the class `flipped`, and CSS rotates `.flip-inner` 180° with a `transition`.
 
 ---
 
-## 3. `script.js`: the brain (12 numbered sections)
+## 3. `script.js`: the brain (15 numbered sections)
 
 ### Section 1: Constant data
 Lists that never change while the site runs.
-- `CATEGORIES`, `ROADS`: fill the dropdowns.
+- `ICONS`: the line icons, as SVG path text. `CATEGORIES`, `ROADS`: fill the dropdowns.
 - `SEED_GRAMS`: the sample reports (demo content we wrote).
-- `SIM_ROADS`: each simulator road has a `capacity` (cars it can pass in 15 minutes) and `arrivals` (cars arriving in each 15-minute slot from 6:00 to 10:00). **These are our estimates.**
+- `SIM_ROADS`: each simulator road has a `capacity` (cars it can pass in 15 minutes) and `arrivals` (cars arriving in each 15-minute slot from 6:00 to 9:45). **These are our estimates.**
 - `PLEDGES`, `SEED_PLEDGE_COUNTS`, `PLEDGE_GOAL`: the pledge cards and demo counts.
 - `FACTS`: the flip-card text. 13 of the 15 cards name a source. The other two (*Carpool math* and *How our simulator works*) explain our own math and model.
-- Settings like `SLOT_MINUTES = 15`, `SHIFT_SLOTS = 2` (a 30-minute shift is 2 slots) and `PLAY_SPEED`.
+- Settings like `SLOT_MINUTES = 15`, `SHIFT_SLOTS = 2` (a 30-minute shift is 2 slots), `CARS_PER_ICON = 10` (one car in a picture stands for 10 real cars) and `PLAY_SPEED`.
 
 ### Section 2: State
 The data the app is using *right now*:
 - the reports, votes and pledges: `grams`, `myVotes`, `pledgeCounts`, `myPledges`;
-- for the simulator: `queuesBefore`, `queuesAfter` (cars waiting in each slot) and `playTimer` (the id of the animation timer).
+- for the simulator: `queuesBefore`, `queuesAfter` (cars waiting in each slot) and `playTimer` (the id of the animation timer);
+- `activeView` (which page is showing), and `bumpId` / `freshId` (the report that should pop or slide in once).
 
 Everything on screen is drawn from these variables plus the slider values.
 
 ### Section 3: Saving and loading
 - `save()` turns the four saved variables into text with `JSON.stringify` and stores them in `localStorage` (the browser's small built-in storage).
-- `readSaved(key, fallback)` reads one item back with `JSON.parse`. If the item is missing, damaged, or the browser blocks storage, it returns the fallback instead of crashing.
-- `loadGrams()` and `loadPledgeCounts()` use the saved data if it looks right and otherwise fall back to our sample data. `loadList()` (for what you voted on and pledged) falls back to an empty list.
+- `readSaved(key, fallback)` reads one item back with `JSON.parse`. If the item is missing, damaged, or the browser blocks storage, it returns the fallback it was given.
+- `loadGrams()` uses the saved reports **only if every one has all the fields we need** (`isValidGram` checks that), otherwise it uses our sample data. `loadPledgeCounts()` does the same for pledge counts. `loadList()` (what you voted on and pledged) falls back to an empty list.
 - This is why posts survive a refresh. It is also why they only exist **in your own browser**.
 - If storage is blocked or full, the site still works for that visit; it just can't remember afterwards.
 
 ### Section 4: Helpers
 Small tools used everywhere.
 - `el(tag, className, text)` builds one HTML element. It sets the text with `textContent`, **not** `innerHTML`, so anything a user types is shown as plain text and can't inject code.
-- `setText(id, text)`, `addUp(list)`, `biggest(list)`, `timeAgo(timestamp)`, `fillSelect(...)`.
+- `icon(name)` builds one SVG icon from `ICONS`. `setText(id, text)`, `addUp(list)`, `biggest(list)`, `timeAgo(timestamp)`, `fillSelect(...)`.
 
 ### Section 5: Reports feed (`renderFeed`)
-Three steps: **filter** (search box + category), **sort** (heaviest or newest), **draw** (one `<li>` per report via `makeGramItem`). Whenever data changes, we clear the list and redraw it from the variables.
+Three steps: **filter** (search box + category), **sort** (heaviest or newest), **draw** (one `<li>` per report via `makeGramItem`). Whenever data changes, we clear the list and redraw it from the variables. A report you just posted gets the class `fresh` (it slides in), and one you just voted on gets `bump` on its number (it pops). Both are reset right after the draw, so they only happen once.
 
-**Why rebuild the whole list instead of editing one item?** So the screen can never disagree with the data. Every action changes the variables, calls `save()`, then calls a render function. With about ten items nobody can tell it's slower.
+**Why rebuild the whole list instead of editing one item?** So the screen can never disagree with the data. Every data change (posting, voting, pledging) changes the variables, calls `save()`, then calls a render function. Search, filter and sort just redraw from the same variables. With about ten items nobody can tell it's slower.
 
 ### Section 6: Report actions
 - `toggleVote(id)`: +1 mg, or take it back. `myVotes` remembers what this browser voted on, so you can't vote twice. (There's no server, so someone could clear their browser data and vote again. That's a limit of a demo.)
@@ -90,7 +106,7 @@ Three steps: **filter** (search box + category), **sort** (heaviest or newest), 
 
 ### Section 7: Hot Spots (`weightBy`, `renderChart`)
 - `weightBy("road")` adds up the weight of every report per road and returns a sorted list.
-- `renderChart` draws one bar per row. The longest bar is 100% wide, and every other bar is `value / max * 100` percent.
+- `renderChart` draws one bar per row. The longest bar is 100% wide, and every other bar is `value / max * 100` percent. It also stores each width in `data-width`, so `growBars` (section 11) can replay the growing.
 
 ### Section 8: The simulator (the core idea)
 **Time is cut into 15-minute slots.** Slot 0 is 6:00, slot 1 is 6:15, and so on up to 9:45. A slot is named by when it *starts*, and the number we keep for it is the line **at the end of** that slot. So "the 8:00 slot: 230 cars" means 230 cars waiting at about 8:15.
@@ -116,14 +132,15 @@ In the 8:00 slot, 540 cars arrive and the road passes 450, so the line grows fro
 - `applyChanges(road, carpool, active, shift)` makes a new `arrivals` list for "with small changes". It works in this order:
   1. *Walk/bike/bus %*: those drivers' cars leave the road.
   2. *Carpool %*: of the cars that are left, that share of drivers pair up, so those cars are **halved**. A carpool slider of 10% removes only **5%** of the cars.
-  3. *Shift %*: in every slot that is over capacity **today**, that share of the cars moves 30 minutes earlier and later, half each way. Some of them land in other busy slots, which is why shifting helps less than removing cars. The total number of cars doesn't change.
+  3. *Shift %*: in every slot that is over capacity **today** (except the first two and last two slots of the morning, so there is always a slot to move to), that share of the cars moves 30 minutes earlier and later, half each way. Some of them land in other busy slots, which is why shifting helps less than removing cars. The total number of cars doesn't change.
 - `carsOverLimit(arrivals, capacity)`: in every slot where more cars arrive than the road can pass, add up the extra ones. For Derry that's 10 + 50 + 80 + 90 + 60 + 10 = **300 cars out of 5,990 (5%)**. Only those extra cars make the jam, which is why it's so sensitive.
 - `hoursLost(queues)`: add up the line at the end of every slot, then multiply by 15 minutes. For Derry that's 1,420 car-slots × 0.25 h = **355 hours** in total, for **all drivers together**. It isn't per person, and the same waiting car is counted once for every slot it waits.
 - `longestWait(queues, capacity)`: biggest line ÷ capacity × 15 minutes. On Derry the longest line is 300 cars, and 450 get through every 15 minutes, so the last car in it waits 300/450 of 15 minutes = **10 minutes**.
 - `jamEnd(queues)`: finds the last slot that still has a line (of at least one whole car), then shows the time **two slots later**. The line is still there when the next slot starts and is certainly gone by the end of the slot after that. For Derry the last slot with a line is 9:00, so it says **9:30**. For a road that never jams it says "no jam".
 - `applyPreset(button)`: the quick-fix buttons. Each button stores its slider values in `data-carpool`, `data-active` and `data-shift`. Clicking one copies those numbers into the sliders and calls `renderSim()`.
-- `renderSim()`: reads the sliders, runs the model **twice** (today vs. with changes), and writes the numbers, the headline, the chart and the lanes.
-- `renderSimChart()` draws the red and green bars. `renderLanes()` reads the time slider and uses `drawLane()` to show each road as car emojis, one 🚗 for every 10 cars.
+- `renderSim()`: reads the sliders, runs the model **twice** (today vs. with changes), and writes the numbers, the headline, the chart and the roads. The headline only says "the jam disappears" when the *Jam is gone by* box says "no jam", and it never says 100% while some waiting is left.
+- `buildSimChart()` makes the chart's 16 pairs of bars **once**. `renderSimChart()` only sets each bar's `height`, so the CSS `transition` makes the bars glide to their new size. `riseSimChart()` sets them to zero and back, so they grow up when you open the page.
+- `renderLanes()` reads the time slider, writes text like "230 cars waiting" (`waitingText`), and tells the two road pictures how many cars to draw (`carsToDraw`: one picture per 10 cars waiting, so 300 waiting cars is 30 pictures in two lanes). The drawing itself is section 12.
 - `togglePlay()` moves the time slider forward every 700 ms using `setInterval`. `stopPlay()` stops it, and `showView` calls it when you leave the simulator.
 
 ### Section 9: Pledges
@@ -132,37 +149,77 @@ In the 8:00 slot, 540 cars arrive and the road passes 450, so the line grows fro
 ### Section 10: Fact cards
 `renderFacts` builds the flip cards. Clicking one (or pressing Enter or Space when it's selected with the Tab key) toggles the `flipped` class, and CSS does the turning.
 
-### Section 11: Tabs (`showView`)
-Removes `active` from every section and tab, then adds it to the one you picked.
+### Section 11: Animation helpers
+Small tools for movement. Every one of them checks `reducedMotion` first: if the person asked their device for less motion, the animation is skipped and the final value is shown at once.
+- `countTo(node, target)` rolls a number up (or down) to a new value. It uses **`requestAnimationFrame`**: we hand the browser a function and it calls it just before every screen refresh, about 60 times a second. Each call works out how far along we are (`t`, from 0 to 1), bends it with `1 - (1 - t)^3` so the number starts fast and slows down at the end, and writes the number. A newer count on the same element cancels an older one.
+- `replay(node, className)` plays a CSS animation again: remove the class, read `offsetWidth` (that forces the browser to apply the change now), add the class back.
+- `growBars(box)` sets every bar to 0 width, then back to its `data-width`, so the CSS `transition` grows it.
+- `setupReveal()` uses an **`IntersectionObserver`**, a built-in that tells us when an element scrolls into view. We add the class `in`, and CSS slides it up. We add the `reveal` class from JavaScript, so if the script ever failed the page would still be fully visible.
+- `setupTilt()` listens to `pointermove` on the Home opening and writes the mouse position (from -0.5 to +0.5) into `--tilt-x` and `--tilt-y`. CSS turns that into the phone's rotation and the drift of the glows.
+- `movePill()` puts the active tab's `offsetLeft` and `offsetWidth` into `--pill-x` and `--pill-w`, which moves the gold underline.
 
-### Section 12: Start-up (`init`)
-Runs once when the page loads: fills the dropdowns, hooks up the form, the tabs and the simulator controls, and draws every page for the first time. (The +1 mg, pledge and flip-card clicks are attached each time those items are drawn.) `resetDemo` asks "are you sure?", deletes only our four saved items, and puts the sample data back.
+### Section 12: Animated roads (`<canvas>`)
+**The rule: the model decides, the picture draws.** `simulate` says how many cars are waiting. The road picture never invents traffic of its own. It only shows that number as cars driving in and joining the line, or the front car driving away when the line gets shorter.
+- A `<canvas>` is a blank rectangle that JavaScript paints on. `createRoad(canvasId, view, colors)` makes one small object per road with its list of cars, how many *should* be waiting, and which page it is on.
+- `setRoadWaiting(road, cars, maxCars)` is how the model talks to a road: "this many cars should be waiting".
+- `updateRoad(road, dt)` moves the cars by one small step (`dt` is the seconds since the last picture). Every 0.07 seconds, each of the two lanes may let one car arrive or one car leave. Every waiting car drives towards its place in line at 380 pixels a second and **never past it**, so cars can't overlap. If nobody is waiting, a few cars drive straight through so the road looks alive.
+- `drawRoad(road)` paints the asphalt, the edge lines, the yellow centre dashes (they slide when traffic flows and almost stop in a jam), the stop line (**red** while a line is waiting, **green** when traffic flows) and every car (`drawCar` draws one car from above: body, windows, headlights in front, brake lights behind that glow when the car has stopped).
+- `layoutRoad(road)` matches the canvas to its box on the page, makes it sharp on high-resolution screens (`devicePixelRatio`), and shrinks the cars if the longest line wouldn't fit. It returns false when the page is hidden.
+- `animateRoads(now)` is the loop. It calls itself with `requestAnimationFrame`, and only moves the roads that belong to the page you are looking at (`road.view === activeView`).
+- `showRoadNow(road)` is for reduced motion: no driving, just the final picture.
+- `createLights()` and `drawLights()` paint the soft glowing circles drifting across the dark Home opening, like headlights at night. `globalCompositeOperation = "lighter"` makes overlapping lights add up and glow brighter.
+
+### Section 13: Home page (landing page and the previews)
+- `computeHome()` runs the model for Derry Rd twice: today, and with 10% of drivers walking, biking or taking the bus. That gives the four big numbers (5%, 86%, 355 h, 50 h). They come from the **same functions as the Simulator**, so the Home page can never disagree with it.
+- `playHomeStats()` counts those numbers up from zero (`countTo`).
+- `setHomeSlot(slot)` shows one moment of the morning on the three Home roads and on the dashboard. `startHome()` calls it every 900 ms, stepping through the 16 time slots and then pausing for three steps before looping. `stopHome()` stops it.
+- `renderPhone()` builds the phone's three screens from the **real data on the site**: the three heaviest reports, the roads with the most weight (`weightBy`), and the Derry Rd result. All text goes in with `textContent`, so a report can't inject HTML into the preview. `setPhoneScreen(i)` shows one screen. `startPhone()` rotates them every 4.2 seconds and `stopPhone()` stops it. The rotation also pauses while the mouse is over the phone.
+- `updateCarPlay(slot)` fills in the dashboard. **Delay = cars waiting ÷ capacity × 15 minutes** (the same formula as *Longest wait*). It compares that with the delay two slots later, which is 30 minutes (`SHIFT_SLOTS`), and suggests "Leave 30 minutes later, saves about N min", or "Share a ride or take the bus", or "Good time to drive".
+- `fitCarPlay()` shrinks the 820-pixel-wide dashboard to fit the screen by setting `--dash-scale`.
+
+### Section 14: Tabs (`showView`)
+`showView(name)` removes `active` from every page and tab, adds it to the one you picked, and moves the gold underline. Then it **stops what shouldn't run on other pages** (`stopPlay`, `stopHome`, `stopPhone`) and **starts what belongs to this one** (Home: the timers and the count-up; Simulator: the chart rises; Hot Spots and Pledge: the bars grow). It also writes the page into the address (`#sim`), so a link can open straight on a page. `VIEWS` is the list of valid page names; anything else opens Home.
+
+### Section 15: Start-up (`init`)
+Runs once when the page loads: swaps the `data-icon` spans for icons, fills the dropdowns, hooks up the form, the tabs, the `data-goto` buttons and the simulator controls, creates the road objects and the chart, runs `computeHome`, draws every page for the first time, starts the reveal and tilt helpers, and starts the road animation loop. (The +1 mg, pledge and flip-card clicks are attached each time those items are drawn.) `resetDemo` asks "are you sure?", deletes only our four saved items, and puts the sample data back.
 
 ---
 
 ## Likely judge questions
 
-**Why does a small change fix so much?** Near the limit, the line is made of the *extra* cars. On Derry the road can pass 450 per slot, but up to 540 want to, and only 300 of the 5,990 cars (5%) are over the limit. If 10% of the cars in the busy stretch disappear, the 540-car peak drops to 486, which is only a little over the limit, and the longest line shrinks from 300 cars to about 72. Cutting about 17% would make the peak fit entirely.
+**Why does a small change fix so much?** Near the limit, the line is made of the *extra* cars. On Derry the road can pass 450 per slot, but up to 540 want to, and only 300 of the 5,990 cars (5%) are over the limit. If 10% of the cars disappear (walking, biking or the bus), the 540-car peak drops to 486, which is only a little over the limit, and the longest line shrinks from 300 cars to 72. Cutting about 17% (450 ÷ 540) would make the peak fit entirely.
 
 **Is the 86% number real?** It comes from **our estimated inputs**, not a measurement. On Derry, 10% of drivers walking, biking or taking the bus cuts the total jam time from 355 h to about 50 h. What's real is the *shape*: a road just past its limit makes a line that grows fast, so a small cut helps a lot. The US Federal Highway Administration says the same thing about removing as little as 5% of vehicles (Facts page). We say all this on the page.
 
 **Why does carpooling at 10% only give 52%?** Two people in one car removes one car, not two, so 10% of drivers carpooling is only 5% fewer cars. Walking removes the whole car, so 10% is 10% fewer cars.
 
-**Where do the road numbers come from?** They're our estimates. For Derry's capacity of 450 per 15 minutes: a commonly used figure is about 1,900 cars per hour of green light per lane. Two lanes with the light green about 47% of the time gives roughly 1,800 an hour, which is 450 per 15 minutes. (Exactly 45% green would give about 428, so we rounded to 450.) We also assumed two lanes each way. The arrivals are made up to rise past capacity at 8:00. We don't claim they're measured counts.
+**Where do the road numbers come from?** They're our estimates. For Derry's capacity of 450 per 15 minutes: a commonly used figure is about 1,900 cars per hour of green light per lane. Two lanes with the light green about 47% of the time gives roughly 1,800 an hour (1,786), which is 446.5 per 15 minutes, and we rounded that to 450. With the light green only 45% of the time it would be about 428, so the capacity is very sensitive to the light timing. That's one more reason these are estimates. The arrivals are made up too: on Derry they climb past the 450 limit in the 7:15 slot, peak at 540 in the 8:00 slot, and are back under the limit from the 8:45 slot. We don't claim they're measured counts.
 
-**The chart says 230 at 8:00. Is that the line at 8:00?** It's the line at the **end** of the 8:00 slot, so about 8:15. Likewise, "Jam is gone by 9:30" is the latest time the line is gone, since it's still there at 9:15.
+**Is the road animation real traffic?** No. It draws the model's number. If the model says 300 cars are waiting, the picture shows 30 cars (one picture stands for 10 cars) in two lanes. The cars driving in and out are only there to show *how* the line grows and shrinks.
 
-**What does "Total hours all drivers lose" mean?** It's the waiting time of every stuck driver added together, not one person's wait. 355 hours is, for example, about 1,420 car-slots of 15 minutes. One person's worst wait is the "Longest wait" box (10 minutes on Derry).
+**Why `requestAnimationFrame` and not `setInterval`?** `requestAnimationFrame` runs in step with the screen's refresh, so motion is smooth, and the browser pauses it when the tab is hidden. We use `setInterval` only for slow, step-by-step things: the 700 ms "play the morning" steps, the 900 ms Home steps and the 4.2 s phone rotation.
+
+**What does the car dashboard show, and is it real CarPlay?** It's a **concept render**, built with HTML and CSS: a dark box with the Derry Rd road picture, the delay, and a suggestion, using the same model as the Simulator. It isn't a real CarPlay app. A real one has to be a native iPhone app built with Apple's tools, so a website can't appear there. The page says "concept render".
+
+**Why is the dashboard drawn at 820 pixels and then scaled?** So we design it once. `--dash-scale` shrinks the whole picture on small screens, and the text, road and boxes shrink together instead of each needing its own phone layout.
+
+**What does "reduced motion" do?** If the person set "reduce motion" on their phone or computer, `prefers-reduced-motion` is true. CSS switches off animations and transitions, and our JavaScript skips the count-ups, the rotation and the driving cars, and shows the final picture at once.
+
+**Why do the animations stop when I leave a page?** Every timer is started when you open a page and stopped in `showView` when you leave it, so nothing keeps running in the background.
+
+**The chart says 230 at 8:00. Is that the line at 8:00?** The road animation says 230 cars waiting when the clock reads 8:00, and the 8:00 bar in the chart is the same number. It's the line at the **end** of the 8:00 slot, so about 8:15. Likewise, "Jam is gone by 9:30" is the time by which the line is certainly gone, since 140 cars are still waiting at 9:15.
+
+**What does "Total hours all drivers lose" mean?** It's the waiting time of every stuck driver added together, not one person's wait. 355 hours is exactly 1,420 car-slots of 15 minutes (1,420 × 0.25). One person's worst wait is the "Longest wait" box (10 minutes on Derry).
 
 **Why does shifting use today's busy slots?** So that "the busiest times" means the same thing no matter what the other sliders are. The moved cars come out of the slot after the other sliders have taken their share, so the sliders stack.
 
-**What happens if the saved data is damaged or storage is blocked?** `readSaved` catches the error and returns our sample data instead, so the page still loads and works. `save()` also catches errors, so posting and voting keep working, but nothing is remembered after a refresh.
+**What happens if the saved data is damaged or storage is blocked?** If the saved text is unreadable or storage is blocked, `readSaved` returns the fallback it was given, and `loadGrams` and `loadPledgeCounts` then use our sample data (`loadList` uses an empty list), so the page still loads and works. If the saved text is readable but its reports are missing fields, `isValidGram` rejects them and we use the sample data too. `save()` also catches errors, so posting and voting keep working, but nothing is remembered after a refresh.
 
 **What if two tabs are open?** Each tab saves its own copy, so the last tab to save wins. That's a known limit of a site with no server.
 
 **What's missing from the model?** Drivers who change routes, crashes, traffic-light timing, and people who start driving *because* the road clears (induced demand). It's a simplified model on purpose, so we can explain every line.
 
-**Why `textContent` instead of `innerHTML`?** `textContent` treats everything as plain text, so someone typing `<script>` can't run code on the page.
+**Why `textContent` instead of `innerHTML`?** `textContent` treats everything as plain text, so someone typing `<script>` can't run code on the page. We use it for reports on the feed and in the phone preview.
 
 **How does sorting work?** `sort((a, b) => b.weight - a.weight)`: when the result is positive, `b` goes first, so the heaviest is first.
 

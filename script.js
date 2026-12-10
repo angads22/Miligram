@@ -45,6 +45,7 @@ const ICONS = {
   signpost: '<path d="M12 13v8"/><path d="M12 3v3"/><path d="M18 6a2 2 0 0 1 1.387.56l2.307 2.22a1 1 0 0 1 0 1.44l-2.307 2.22A2 2 0 0 1 18 13H6a2 2 0 0 1-1.387-.56l-2.306-2.22a1 1 0 0 1 0-1.44l2.306-2.22A2 2 0 0 1 6 6z"/>',
   trendingUp: '<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',
   train: '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
+  arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
 };
 
@@ -182,6 +183,9 @@ let myPledges = loadList(MY_PLEDGES_KEY); // ids of pledges this browser made
 let queuesBefore = [];  // cars waiting in each slot today (set by renderSim)
 let queuesAfter = [];   // cars waiting in each slot with the small changes
 let playTimer = null;   // the timer while the animation is playing
+let activeView = "home"; // which page is showing (the animated roads only move on the page you see)
+let bumpId = null;      // the report whose number just changed (it gets a small "pop")
+let freshId = null;     // the report you just posted (it slides in)
 
 
 // ---------- 3. Saving & loading ----------
@@ -367,18 +371,23 @@ function renderFeed() {
   }
 
   // Total weight = every gram's weight added together
-  setText("total-mg", addUp(grams.map((g) => g.weight)));
+  countTo(document.getElementById("total-mg"), addUp(grams.map((g) => g.weight)));
+
+  bumpId = null;  // the pop and the slide-in only happen once
+  freshId = null;
 }
 
 // Build the <li> for one gram
 function makeGramItem(g) {
   const li = el("li", "gram");
   if (g.weight >= HEAVY_THRESHOLD) li.classList.add("heavy"); // red border for heavy grams
+  if (g.id === freshId) li.classList.add("fresh");             // a report you just posted slides in
 
   // Left side: weight number + button
   const weigh = el("div", "weigh");
   const weight = el("div", "weight", g.weight);
   weight.appendChild(el("small", "", " mg"));
+  if (g.id === bumpId) weight.classList.add("bump");           // the number you just changed pops
 
   const btn = el("button", "weigh-btn", "+1 mg");
   if (myVotes.includes(g.id)) {
@@ -421,6 +430,7 @@ function toggleVote(id) {
     gram.weight += 1;
     myVotes.push(id);
   }
+  bumpId = id;
   save();
   renderReports();
 }
@@ -450,6 +460,7 @@ function handleSubmit(event) {
 
   grams.push(newGram);
   myVotes.push(newGram.id);
+  freshId = newGram.id;
   save();
 
   textBox.value = "";
@@ -497,6 +508,7 @@ function renderChart(containerId, rows, icons) {
   rows.forEach((r) => {
     const fill = el("div", "bar-fill");
     fill.style.width = (r.value / max) * 100 + "%"; // bar length = share of the biggest
+    fill.dataset.width = fill.style.width;           // remembered so growBars() can replay it
 
     const track = el("div", "bar-track");
     track.appendChild(fill);
@@ -518,6 +530,7 @@ function renderSpots() {
 function renderReports() {
   renderFeed();
   renderSpots();
+  renderPhone();
 }
 
 
@@ -636,6 +649,8 @@ function renderSim() {
   setText("end-before", jamEnd(queuesBefore));
   setText("end-after", jamEnd(queuesAfter));
 
+  const oldHeadline = document.getElementById("sim-headline").textContent;
+
   // The headline: how many cars left the road vs. how much waiting disappeared
   const carsBefore = addUp(road.arrivals);
   const carsAfter = addUp(newArrivals);
@@ -668,26 +683,24 @@ function renderSim() {
     setText("sim-excess", "Today, " + extraCars + " of the " + Math.round(carsBefore) + " cars (" + extraPercent + "%) arrive over the road's limit. Those extra cars are the whole jam.");
   }
 
+  if (document.getElementById("sim-headline").textContent !== oldHeadline) {
+    replay(document.getElementById("sim-headline"), "bump");
+  }
+
   renderSimChart();
   renderLanes();
 }
 
-// Draw two bars for every time slot: red = today, green = with changes.
-// The tallest bar is the longest line of the morning.
-function renderSimChart() {
+// Build the chart once: two bars (red = today, green = with changes) for every time slot.
+// We build it only once so that, later, we can just change each bar's height and the CSS
+// transition makes the bars glide to their new size.
+function buildSimChart() {
   const chart = document.getElementById("sim-chart");
   chart.innerHTML = "";
 
-  const max = biggest(queuesBefore.concat(queuesAfter));
-
-  for (let i = 0; i < queuesBefore.length; i++) {
-    const barBefore = el("div", "col-bar before");
-    barBefore.style.height = (queuesBefore[i] / max) * 100 + "%";
-    const barAfter = el("div", "col-bar after");
-    barAfter.style.height = (queuesAfter[i] / max) * 100 + "%";
-
+  for (let i = 0; i < SIM_ROADS[0].arrivals.length; i++) {
     const bars = el("div", "col-bars");
-    bars.append(barBefore, barAfter);
+    bars.append(el("div", "col-bar before"), el("div", "col-bar after"));
 
     // Only label every 4th slot (6:00, 7:00, ...) so the labels don't overlap
     let label = "";
@@ -699,27 +712,47 @@ function renderSimChart() {
   }
 }
 
-// Show the two "roads" at the time picked on the time slider
+// Set the height of every bar. The tallest bar is the longest line of the morning.
+function renderSimChart() {
+  const bars = document.querySelectorAll("#sim-chart .col-bar"); // before, after, before, after, ...
+  const max = biggest(queuesBefore.concat(queuesAfter));
+
+  for (let i = 0; i < queuesBefore.length; i++) {
+    bars[i * 2].style.height = (queuesBefore[i] / max) * 100 + "%";
+    bars[i * 2 + 1].style.height = (queuesAfter[i] / max) * 100 + "%";
+  }
+}
+
+// Make the bars grow up from zero (used when the Simulator page opens)
+function riseSimChart() {
+  document.querySelectorAll("#sim-chart .col-bar").forEach((bar) => { bar.style.height = "0%"; });
+  void document.getElementById("sim-chart").offsetWidth; // let the browser see the zero heights first
+  renderSimChart();
+}
+
+// "230 cars waiting" (or "Traffic is flowing" when nobody waits). Whole cars only.
+function waitingText(carsWaiting) {
+  const cars = Math.floor(carsWaiting);
+  if (cars === 0) return "Traffic is flowing";
+  return cars + (cars === 1 ? " car waiting" : " cars waiting");
+}
+
+// How many car pictures to draw: one for every 10 cars waiting (and none when nobody waits)
+function carsToDraw(carsWaiting) {
+  return Math.ceil(Math.floor(carsWaiting) / CARS_PER_ICON);
+}
+
+// Show the two roads at the time picked on the time slider
 function renderLanes() {
   const slot = Number(document.getElementById("time-slider").value);
   setText("clock", slotTime(slot));
-  drawLane("lane-before", queuesBefore[slot]);
-  drawLane("lane-after", queuesAfter[slot]);
-}
+  setText("lane-before", waitingText(queuesBefore[slot]));
+  setText("lane-after", waitingText(queuesAfter[slot]));
 
-// Draw one road as a row of car icons
-function drawLane(id, carsWaiting) {
-  const lane = document.getElementById(id);
-  lane.innerHTML = "";
-
-  const cars = Math.floor(carsWaiting); // whole cars only, so the number and the icons agree
-  if (cars === 0) {
-    lane.append(icon("checkCircle"), el("span", "lane-text", "Traffic is flowing"));
-    return;
-  }
-  const iconCount = Math.ceil(cars / CARS_PER_ICON); // one car icon for every 10 cars
-  for (let i = 0; i < iconCount; i++) lane.appendChild(icon("car"));
-  lane.appendChild(el("span", "lane-text", cars + (cars === 1 ? " car waiting" : " cars waiting")));
+  // Both roads use the same size of car, picked so the longest line of the morning fits
+  const longest = carsToDraw(biggest(queuesBefore.concat(queuesAfter)));
+  setRoadWaiting(roadBefore, carsToDraw(queuesBefore[slot]), longest);
+  setRoadWaiting(roadAfter, carsToDraw(queuesAfter[slot]), longest);
 }
 
 // Show "Play the morning" or "Stop" on the play button, with the matching icon
@@ -816,6 +849,7 @@ function renderPledges() {
   let percent = tripsSaved / PLEDGE_GOAL * 100;
   if (percent > 100) percent = 100;
   document.getElementById("goal-fill").style.width = percent + "%";
+  document.getElementById("goal-fill").dataset.width = percent + "%"; // so growBars() can replay it
   setText("trips-saved", tripsSaved);
   setText("goal-number", PLEDGE_GOAL);
 }
@@ -867,21 +901,590 @@ function renderFacts() {
 }
 
 
-// ---------- 11. Tabs ----------
+// ---------- 11. Animation helpers ----------
+
+// Some people ask their device for "reduced motion". If they did, we skip the animations
+// (numbers jump straight to their final value, the roads show a still picture, nothing rotates).
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Roll a number from its old value to the new one instead of jumping.
+// requestAnimationFrame(step) asks the browser to call step() before the next screen refresh,
+// which is about 60 times a second. Each call moves the number a little closer to the target.
+let tweenCounter = 0;
+function countTo(node, target, suffix) {
+  const end = suffix || "";
+  const from = Number(node.dataset.value) || 0; // the number is showing this right now
+  node.dataset.value = target;
+  if (reducedMotion || from === target) {
+    node.textContent = target + end;
+    return;
+  }
+
+  const myTween = ++tweenCounter;  // a newer count on the same node cancels this one
+  node.tween = myTween;
+  const start = performance.now();
+  const duration = Math.min(1100, 300 + Math.abs(target - from) * 8); // big jumps take a bit longer
+
+  function step(now) {
+    if (node.tween !== myTween) return;
+    const t = Math.min(1, (now - start) / duration);  // goes from 0 to 1 over the duration
+    const eased = 1 - Math.pow(1 - t, 3);             // fast at first, slow at the end
+    node.textContent = Math.round(from + (target - from) * eased) + end;
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+// Play a CSS animation again: take the class off, let the browser notice, put it back.
+function replay(node, className) {
+  node.classList.remove(className);
+  void node.offsetWidth; // reading offsetWidth forces the browser to apply the change right now
+  node.classList.add(className);
+}
+
+// Make the bars inside a box grow from zero to their real length.
+function growBars(box) {
+  box.querySelectorAll(".bar-fill").forEach((fill) => {
+    fill.style.width = "0%";
+    void fill.offsetWidth;
+    fill.style.width = fill.dataset.width; // the CSS transition does the growing
+  });
+}
+
+// Fade things in as they scroll into view. We add the "reveal" class here instead of in the
+// HTML, so if this code ever failed the page would still be fully visible.
+function setupReveal() {
+  const items = document.querySelectorAll(".hero, .card, .section-head, .road-card, .step, .versus-card, .points li, .dash-wrap");
+  if (reducedMotion || !("IntersectionObserver" in window)) return;
+
+  const watcher = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add("in");
+        watcher.unobserve(entry.target); // each thing only needs to appear once
+      }
+    });
+  }, { threshold: 0.1 });
+
+  items.forEach((item) => {
+    item.classList.add("reveal");
+    watcher.observe(item);
+  });
+}
+
+// Tilt the phone (and slide the glows) a little to follow the mouse on the Home hero.
+function setupTilt() {
+  if (reducedMotion) return;
+  const hero = document.getElementById("home-hero");
+  hero.addEventListener("pointermove", (event) => {
+    const box = hero.getBoundingClientRect();
+    // x and y run from -0.5 (left / top edge) to +0.5 (right / bottom edge)
+    hero.style.setProperty("--tilt-x", ((event.clientX - box.left) / box.width - 0.5).toFixed(3));
+    hero.style.setProperty("--tilt-y", ((event.clientY - box.top) / box.height - 0.5).toFixed(3));
+  });
+  hero.addEventListener("pointerleave", () => {
+    hero.style.setProperty("--tilt-x", 0);
+    hero.style.setProperty("--tilt-y", 0);
+  });
+}
+
+// Slide the white pill behind the active tab. The CSS transition makes it glide.
+function movePill() {
+  const tabs = document.querySelector(".tabs");
+  const active = tabs.querySelector(".tab.active");
+  tabs.style.setProperty("--pill-x", active.offsetLeft + "px");
+  tabs.style.setProperty("--pill-w", active.offsetWidth + "px");
+  // On a phone the tab bar scrolls sideways, so keep the active tab in the middle
+  tabs.scrollTo({ left: active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2, behavior: reducedMotion ? "auto" : "smooth" });
+}
+
+
+// ---------- 12. Animated roads ----------
+// Each road is a <canvas> picture. The MODEL (simulate) decides how many cars are waiting.
+// The picture only DRAWS that number: new cars drive in and join the line, and when the line
+// gets shorter the front car drives away. The picture never invents traffic of its own.
+
+const ROAD_HEIGHT = 108;     // pixels
+const CAR_LENGTH = 34;
+const CAR_WIDTH = 19;
+const CAR_SPACING = 40;      // distance from one waiting car to the next
+const LANE_Y = [32, 76];     // the middle of each of the two lanes (from the top)
+const DRIVE_SPEED = 380;     // pixels per second
+const WARM_COLORS = ["#e9a23b", "#d96c3f", "#f0e6d2", "#c9503a", "#f4c76a"]; // "today" cars
+const COOL_COLORS = ["#8fd0b6", "#6fa8c9", "#f0e6d2", "#9cc5a1", "#b9d8ef"]; // "with changes" cars
+
+const roads = [];            // every animated road on the site
+let roadBefore, roadAfter;   // the two roads on the Simulator page
+let homeRoadBefore, homeRoadAfter; // the two roads on the Home page
+let carRoad;                 // the road on the dashboard (also on the Home page)
+
+function createRoad(canvasId, view, colors) {
+  const canvas = document.getElementById(canvasId);
+  const road = {
+    canvas: canvas, ctx: canvas.getContext("2d"), view: view, colors: colors,
+    cars: [],        // the cars on this road right now
+    waiting: 0,      // how many cars SHOULD be waiting (set by the model)
+    maxCars: 20,     // the longest line we will ever draw (used to size the cars)
+    timer: 0, flowTimer: 0, dash: 0,
+    width: 0, dpr: 1, stopX: 0, scale: 1, spacing: CAR_SPACING,
+  };
+  roads.push(road);
+  return road;
+}
+
+// Match the canvas to its box on the page (and to sharp high-resolution screens).
+// Returns false when the page is hidden, because then there is nothing to draw on.
+function layoutRoad(road) {
+  const dpr = window.devicePixelRatio || 1;
+  const width = road.canvas.clientWidth;
+  if (width === 0) return false;
+  if (road.canvas.width !== Math.round(width * dpr)) {
+    road.canvas.width = Math.round(width * dpr);
+    road.canvas.height = Math.round(ROAD_HEIGHT * dpr);
+  }
+  road.dpr = dpr;
+  road.width = width;
+  road.stopX = width - 64;                          // where the front car waits
+  // Shrink the cars if the longest line would not fit (the cars sit in two lanes)
+  const rows = Math.ceil(road.maxCars / 2);
+  road.scale = Math.min(1, (road.stopX - 24) / (rows * CAR_SPACING));
+  road.spacing = CAR_SPACING * road.scale;
+  return true;
+}
+
+function newCar(road, lane, x) {
+  const color = road.colors[Math.floor(Math.random() * road.colors.length)];
+  return { x: x, lane: lane, color: color, leaving: false, stopped: false };
+}
+
+// The x position (centre of the car) of the k-th car in line. k = 0 is the front car.
+function spotX(road, k) {
+  return road.stopX - (CAR_LENGTH * road.scale) / 2 - k * road.spacing;
+}
+
+// The model's number for this road changed. (The cars drive to their new places by themselves.)
+function setRoadWaiting(road, cars, maxCars) {
+  road.waiting = cars;
+  road.maxCars = Math.max(maxCars, 2);
+  if (reducedMotion) showRoadNow(road);
+}
+
+// For people who asked for less motion: skip the driving and show the final picture at once.
+function showRoadNow(road) {
+  if (road.view !== activeView || !layoutRoad(road)) return;
+  road.cars = [];
+  for (let lane = 0; lane < 2; lane++) {
+    const count = lane === 0 ? Math.ceil(road.waiting / 2) : Math.floor(road.waiting / 2);
+    for (let k = 0; k < count; k++) {
+      const car = newCar(road, lane, spotX(road, k));
+      car.stopped = true;
+      road.cars.push(car);
+    }
+  }
+  drawRoad(road);
+}
+
+// Move every car a tiny step. dt = seconds since the last picture.
+function updateRoad(road, dt) {
+  const half = (CAR_LENGTH * road.scale) / 2;
+
+  // Every 0.07 seconds one car per lane may join the line or leave it. This is what makes
+  // the cars arrive and leave one after another instead of all at once.
+  road.timer -= dt;
+  const tick = road.timer <= 0;
+  if (tick) road.timer = 0.07;
+
+  for (let lane = 0; lane < 2; lane++) {
+    const want = lane === 0 ? Math.ceil(road.waiting / 2) : Math.floor(road.waiting / 2);
+    // The cars waiting in this lane, front car first (the one with the biggest x)
+    const line = road.cars.filter((c) => c.lane === lane && !c.leaving).sort((a, b) => b.x - a.x);
+
+    if (tick && line.length < want) road.cars.push(newCar(road, lane, -half)); // a car arrives from the left
+    if (tick && line.length > want) {
+      line[0].leaving = true;  // the front car drives away
+      line.shift();            // ...so it is no longer part of the line
+    }
+
+    // Every car in line drives towards its place, but never past it
+    line.forEach((car, k) => {
+      const spot = spotX(road, k);
+      car.x = Math.min(spot, car.x + DRIVE_SPEED * dt);
+      car.stopped = car.x >= spot - 0.5; // brake lights come on when the car has stopped
+    });
+  }
+
+  // Cars that are leaving speed up and drive off to the right
+  road.cars.forEach((car) => {
+    if (car.leaving) { car.x += DRIVE_SPEED * 1.15 * dt; car.stopped = false; }
+  });
+  road.cars = road.cars.filter((car) => car.x < road.width + CAR_LENGTH);
+
+  // No line at all? Let a few cars drive straight through so the road looks alive.
+  if (road.waiting === 0) {
+    road.flowTimer -= dt;
+    if (road.flowTimer <= 0) {
+      const car = newCar(road, Math.floor(Math.random() * 2), -half);
+      car.leaving = true;
+      road.cars.push(car);
+      road.flowTimer = 0.5 + Math.random() * 0.6;
+    }
+  }
+
+  // The yellow road markings slide past when traffic flows, and almost stop in a jam
+  road.dash += (road.waiting < 3 ? 90 : 12) * dt;
+}
+
+// A rectangle with round corners (we write our own so it works in every browser)
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// A car seen from above. The front is on the right.
+function drawCar(ctx, car, road) {
+  const s = road.scale;
+  const length = CAR_LENGTH * s;
+  const width = CAR_WIDTH * s;
+  const left = car.x - length / 2;
+  const top = LANE_Y[car.lane] - width / 2;
+
+  ctx.fillStyle = "rgba(0, 0, 0, 0.28)";              // shadow
+  roundedRect(ctx, left + 1, top + 3 * s, length, width, 5 * s);
+  ctx.fill();
+  ctx.fillStyle = car.color;                          // body
+  roundedRect(ctx, left, top, length, width, 5 * s);
+  ctx.fill();
+  ctx.fillStyle = "rgba(15, 25, 22, 0.6)";            // windows
+  roundedRect(ctx, left + length * 0.3, top + width * 0.15, length * 0.4, width * 0.7, 3 * s);
+  ctx.fill();
+  ctx.fillStyle = "#fff3b0";                          // headlights (front)
+  ctx.fillRect(left + length - 3 * s, top + 2 * s, 3 * s, 4 * s);
+  ctx.fillRect(left + length - 3 * s, top + width - 6 * s, 3 * s, 4 * s);
+  ctx.fillStyle = car.stopped ? "#ff3b30" : "#8f2c26"; // brake lights (back): bright when stopped
+  ctx.fillRect(left, top + 2 * s, 2.5 * s, 4 * s);
+  ctx.fillRect(left, top + width - 6 * s, 2.5 * s, 4 * s);
+}
+
+function drawRoad(road) {
+  const ctx = road.ctx;
+  const w = road.width;
+  const h = ROAD_HEIGHT;
+  ctx.setTransform(road.dpr, 0, 0, road.dpr, 0, 0);
+
+  const asphalt = ctx.createLinearGradient(0, 0, 0, h);
+  asphalt.addColorStop(0, "#39403c");
+  asphalt.addColorStop(1, "#262b28");
+  ctx.fillStyle = asphalt;
+  ctx.fillRect(0, 0, w, h);
+
+  // white edge lines, and the yellow dashed line between the two lanes
+  ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+  ctx.fillRect(0, 5, w, 2);
+  ctx.fillRect(0, h - 7, w, 2);
+  ctx.strokeStyle = "rgba(242, 181, 82, 0.75)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([18, 16]);
+  ctx.lineDashOffset = -road.dash;
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2);
+  ctx.lineTo(w, h / 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // The stop line where the front car waits: red while a line is waiting, green when traffic flows
+  ctx.fillStyle = road.waiting > 0 ? "#ff5a4d" : "#7be0a8";
+  ctx.fillRect(road.stopX + 2, 7, 4, h - 14);
+
+  road.cars.forEach((car) => drawCar(ctx, car, road));
+}
+
+// Soft glowing circles that drift across the dark Home stage, like headlights at night.
+// Each light remembers where it is as a share of the width and height (0 = left/top, 1 = right/bottom).
+const lights = [];
+
+function createLights() {
+  for (let i = 0; i < 26; i++) {
+    lights.push({
+      x: Math.random(),
+      y: 0.15 + Math.random() * 0.8,
+      size: 16 + Math.random() * 54,              // radius in pixels
+      speed: 0.004 + Math.random() * 0.012,       // share of the width it drifts every second
+      warm: Math.random() < 0.7,                  // mostly gold, some cool white
+      glow: 0.05 + Math.random() * 0.14,          // how bright it is
+    });
+  }
+}
+
+function drawLights(dt) {
+  const canvas = document.getElementById("bokeh");
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width === 0) return;                        // the Home page is hidden right now
+  const dpr = window.devicePixelRatio || 1;
+  if (canvas.width !== Math.round(width * dpr)) {
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.globalCompositeOperation = "lighter";       // overlapping lights add up and glow brighter
+
+  lights.forEach((light) => {
+    light.x += light.speed * dt;
+    if (light.x > 1.1) light.x = -0.1;            // drifted off the right edge: come back on the left
+    const x = light.x * width;
+    const y = light.y * height;
+    const rgb = light.warm ? "255, 214, 140" : "200, 230, 255";
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, light.size); // bright in the middle, fading out
+    glow.addColorStop(0, "rgba(" + rgb + ", " + light.glow + ")");
+    glow.addColorStop(1, "rgba(" + rgb + ", 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, light.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.globalCompositeOperation = "source-over";
+}
+
+// The animation loop. The browser calls this before every screen refresh.
+let lastFrame = 0;
+function animateRoads(now) {
+  const dt = Math.min(0.05, (now - lastFrame) / 1000); // seconds since the last picture (at most 0.05)
+  lastFrame = now;
+  if (activeView === "home") drawLights(dt);
+  roads.forEach((road) => {
+    if (road.view !== activeView) return;  // only the roads on the page you are looking at
+    if (!layoutRoad(road)) return;
+    updateRoad(road, dt);
+    drawRoad(road);
+  });
+  requestAnimationFrame(animateRoads);
+}
+
+
+// ---------- 13. Home page (the landing page and the app preview) ----------
+
+let homeBefore = [];        // the Derry Rd morning today (cars waiting in each slot)
+let homeAfter = [];         // ...and if 1 in 10 drivers walk, bike or take the bus
+let homeNumbers = {};       // the big numbers shown on the Home page
+let homeStep = 0;           // where the Home page animation is in its loop
+let homeTimer = null;
+let phoneIndex = 0;         // which phone screen is showing (0, 1 or 2)
+let phoneTimer = null;
+const PHONE_TITLES = ["Reports", "Hot Spots", "Simulator"];
+const HOME_STEPS = 19;      // 16 time slots + a short pause at the end before the loop restarts
+
+// Run the model for Derry Rd, twice. These numbers feed the whole Home page,
+// so what the Home page says is always what the Simulator would say.
+function computeHome() {
+  const road = SIM_ROADS[0];
+  homeBefore = simulate(road.arrivals, road.capacity);
+  homeAfter = simulate(applyChanges(road, 0, 10, 0), road.capacity); // 10% walk, bike or bus
+
+  const hoursBefore = hoursLost(homeBefore);
+  const hoursAfter = hoursLost(homeAfter);
+  homeNumbers = {
+    extra: Math.round(carsOverLimit(road.arrivals, road.capacity) / addUp(road.arrivals) * 100),
+    cut: Math.round((hoursBefore - hoursAfter) / hoursBefore * 100),
+    before: Math.round(hoursBefore),
+    after: Math.round(hoursAfter),
+  };
+}
+
+// Count the four big numbers up from zero
+function playHomeStats() {
+  [
+    ["home-extra", homeNumbers.extra],
+    ["home-cut", homeNumbers.cut],
+    ["home-hours-before", homeNumbers.before],
+    ["home-hours-after", homeNumbers.after],
+  ].forEach(([id, value]) => {
+    const node = document.getElementById(id);
+    node.dataset.value = 0;
+    countTo(node, value);
+  });
+}
+
+// Show one moment of the morning on the two Home roads
+function setHomeSlot(slot) {
+  setText("home-clock", slotTime(slot));
+  setText("home-count-before", waitingText(homeBefore[slot]));
+  setText("home-count-after", waitingText(homeAfter[slot]));
+  const longest = carsToDraw(biggest(homeBefore));
+  setRoadWaiting(homeRoadBefore, carsToDraw(homeBefore[slot]), longest);
+  setRoadWaiting(homeRoadAfter, carsToDraw(homeAfter[slot]), longest);
+  setRoadWaiting(carRoad, carsToDraw(homeBefore[slot]), longest);
+  updateCarPlay(slot);
+}
+
+// The dashboard shows the same Derry Rd morning, one moment at a time
+function updateCarPlay(slot) {
+  const road = SIM_ROADS[0];
+  const delayNow = homeBefore[slot] / road.capacity * SLOT_MINUTES; // minutes a driver would wait right now
+  const lastSlot = homeBefore.length - 1;
+  const delayLater = homeBefore[Math.min(slot + SHIFT_SLOTS, lastSlot)] / road.capacity * SLOT_MINUTES; // 30 minutes later
+  const saved = Math.round(delayNow - delayLater);
+
+  setText("cp-time", slotTime(slot));
+  setText("cp-count", waitingText(homeBefore[slot]));
+  setText("cp-delay", delayNow < 1 ? "No delay" : "+" + Math.round(delayNow) + " min");
+  setText("cp-cut", homeNumbers.cut + "% less time stuck");
+  setText("cp-meter-label", delayNow < 1 ? "No delay" : Math.round(delayNow) + " min");
+  document.getElementById("cp-meter-fill").style.width = Math.min(100, delayNow / 12 * 100) + "%"; // full bar = 12 minutes
+
+  if (saved >= 1) {
+    setText("cp-tip-title", "Leave 30 minutes later");
+    setText("cp-tip-sub", "Saves about " + saved + " min on Derry Rd.");
+  } else if (delayNow >= 1) {
+    setText("cp-tip-title", "Share a ride or take the bus");
+    setText("cp-tip-sub", "Fewer cars means a shorter line.");
+  } else {
+    setText("cp-tip-title", "Good time to drive");
+    setText("cp-tip-sub", "No line on Derry Rd.");
+  }
+}
+
+// The dashboard is drawn 820 pixels wide. On a smaller screen we shrink the whole picture to fit.
+function fitCarPlay() {
+  const wrap = document.getElementById("dash-wrap");
+  const width = wrap.clientWidth;
+  if (width === 0) return;                         // the Home page is hidden right now
+  wrap.style.setProperty("--dash-scale", Math.min(1, width / 820));
+}
+
+function startHome() {
+  stopHome();
+  playHomeStats();
+  if (reducedMotion) {
+    // No moving picture: show the worst moment of the morning instead
+    setHomeSlot(homeBefore.indexOf(biggest(homeBefore)));
+    return;
+  }
+  homeStep = 0;
+  setHomeSlot(0);
+  homeTimer = setInterval(() => {
+    homeStep = (homeStep + 1) % HOME_STEPS;
+    setHomeSlot(Math.min(homeStep, homeBefore.length - 1)); // the last steps just wait at 9:45
+  }, 900);
+}
+
+function stopHome() {
+  clearInterval(homeTimer);
+  homeTimer = null;
+}
+
+// Build the three little screens inside the phone from the REAL data on the site
+function renderPhone() {
+  // Screen 0: the three heaviest reports
+  const reports = document.getElementById("screen-0");
+  reports.innerHTML = "";
+  reports.appendChild(el("p", "m-title", "Heaviest reports"));
+  grams.slice().sort((a, b) => b.weight - a.weight).slice(0, 3).forEach((g) => {
+    const weight = el("div", "m-weight", g.weight);
+    weight.appendChild(el("small", "", "mg"));
+    const text = el("div", "m-text");
+    text.append(el("span", "", g.text), el("small", "", g.road)); // textContent, so posts can't inject HTML
+    const row = el("div", "m-gram");
+    row.append(weight, text);
+    reports.appendChild(row);
+  });
+
+  // Screen 1: the roads with the most weight
+  const spots = document.getElementById("screen-1");
+  spots.innerHTML = "";
+  spots.appendChild(el("p", "m-title", "Where the weight piles up"));
+  const rows = weightBy("road").slice(0, 5);
+  const max = biggest(rows.map((r) => r.value));
+  rows.forEach((r) => {
+    const fill = el("div", "m-fill");
+    fill.style.width = (r.value / max) * 100 + "%";
+    const track = el("div", "m-track");
+    track.appendChild(fill);
+    const top = el("div", "m-bar-top");
+    top.append(el("span", "", r.label), el("span", "", r.value + " mg"));
+    const bar = el("div", "m-bar");
+    bar.append(top, track);
+    spots.appendChild(bar);
+  });
+
+  // Screen 2: the Simulator result for Derry Rd
+  const sim = document.getElementById("screen-2");
+  sim.innerHTML = "";
+  sim.appendChild(el("p", "m-title", "Derry Rd, 1 in 10 switch"));
+  sim.appendChild(el("div", "m-big", homeNumbers.cut + "%"));
+  sim.appendChild(el("p", "m-note", "less time stuck in traffic (model estimate)"));
+  [["Today", homeNumbers.before, 100, "red"], ["With the change", homeNumbers.after, homeNumbers.after / homeNumbers.before * 100, ""]].forEach(([label, hours, percent, color]) => {
+    const fill = el("div", "m-fill " + color);
+    fill.style.width = percent + "%";
+    const track = el("div", "m-track");
+    track.appendChild(fill);
+    const top = el("div", "m-bar-top");
+    top.append(el("span", "", label), el("span", "", hours + " h lost"));
+    const bar = el("div", "m-bar");
+    bar.append(top, track);
+    sim.appendChild(bar);
+  });
+}
+
+function setPhoneScreen(index) {
+  phoneIndex = index;
+  document.querySelectorAll(".screen").forEach((s, i) => s.classList.toggle("active", i === index));
+  document.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("active", i === index));
+  setText("phone-title", PHONE_TITLES[index]);
+}
+
+// Move to the next phone screen every 4 seconds
+function startPhone() {
+  stopPhone();
+  if (reducedMotion) return;
+  phoneTimer = setInterval(() => setPhoneScreen((phoneIndex + 1) % 3), 4200);
+}
+
+function stopPhone() {
+  clearInterval(phoneTimer);
+  phoneTimer = null;
+}
+
+
+// ---------- 14. Tabs ----------
+
+const VIEWS = ["home", "sim", "feed", "spots", "pledge", "facts", "about"];
 
 function showView(name) {
+  if (!VIEWS.includes(name)) name = "home";
+  activeView = name;
+
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
   document.getElementById("view-" + name).classList.add("active");
   document.querySelectorAll(".tab").forEach((t) => {
     if (t.dataset.view === name) t.classList.add("active");
   });
-  if (name !== "sim") stopPlay(); // don't leave the animation running on another page
+  movePill();
+
+  // Stop what must not keep running on other pages...
+  if (name !== "sim") stopPlay();
+  if (name !== "home") { stopHome(); stopPhone(); }
+
+  // ...and start what belongs to this page
+  if (name === "home") { fitCarPlay(); startHome(); startPhone(); if (reducedMotion) drawLights(0); }
+  if (name === "sim") riseSimChart();
+  if (name === "spots") growBars(document.getElementById("view-spots"));
+  if (name === "pledge") growBars(document.getElementById("view-pledge"));
+  if (reducedMotion) roads.forEach(showRoadNow);
+
+  try { history.replaceState(null, "", "#" + name); } catch (error) { /* some browsers block this: fine */ }
   window.scrollTo(0, 0);
 }
 
 
-// ---------- 12. Start the app ----------
+// ---------- 15. Start the app ----------
 
 // Wipe saved data and go back to the sample data
 function resetDemo() {
@@ -936,17 +1539,58 @@ function init() {
   document.getElementById("time-slider").addEventListener("input", renderLanes);
   document.getElementById("play-btn").addEventListener("click", togglePlay);
 
-  // Tabs and reset
+  // Tabs, and every button or card that says data-goto="somewhere" (the Home page has many)
   document.querySelectorAll(".tab").forEach((tab) =>
     tab.addEventListener("click", () => showView(tab.dataset.view))
   );
+  document.querySelectorAll("[data-goto]").forEach((item) =>
+    item.addEventListener("click", () => showView(item.dataset.goto))
+  );
+  document.querySelector(".brand").addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showView("home"); }
+  });
   document.getElementById("reset-btn").addEventListener("click", resetDemo);
 
+  // Home page: the phone's dots, and pausing the rotation while the mouse is over the phone
+  document.querySelectorAll(".dot").forEach((dot) =>
+    dot.addEventListener("click", () => {
+      setPhoneScreen(Number(dot.dataset.screen));
+      startPhone(); // restart the 4-second timer so the screen you picked stays a while
+    })
+  );
+  const stage = document.querySelector(".phone-stage");
+  stage.addEventListener("pointerenter", stopPhone);
+  stage.addEventListener("pointerleave", () => { if (activeView === "home") startPhone(); });
+
+  // The four animated roads, and the chart that is built once
+  roadBefore = createRoad("road-before", "sim", WARM_COLORS);
+  roadAfter = createRoad("road-after", "sim", COOL_COLORS);
+  homeRoadBefore = createRoad("home-road-before", "home", WARM_COLORS);
+  homeRoadAfter = createRoad("home-road-after", "home", COOL_COLORS);
+  carRoad = createRoad("car-road", "home", WARM_COLORS);
+  createLights();
+  buildSimChart();
+
   // Draw everything once
+  computeHome();
   renderReports();
   renderSim();
   renderPledges();
   renderFacts();
+
+  // Animation extras
+  setupReveal();
+  setupTilt();
+  window.addEventListener("resize", () => {
+    movePill();
+    fitCarPlay();
+    if (reducedMotion) roads.forEach(showRoadNow);
+  });
+  if (!reducedMotion) requestAnimationFrame(animateRoads); // start the road animation loop
+
+  // Open on the page named in the address (e.g. ...#sim), or on Home
+  const wanted = window.location.hash.slice(1);
+  showView(VIEWS.includes(wanted) ? wanted : "home");
 }
 
 init();

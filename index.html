@@ -11,17 +11,18 @@
 
   <!-- ===== HEADER ===== -->
   <header class="site-header">
-    <div class="brand">
+    <div class="brand" data-goto="home" role="link" tabindex="0" aria-label="Miligram home">
       <span class="logo">mg</span>
       <div>
         <h1>Miligram</h1>
         <p class="tagline">Milton traffic, fixed in small doses.</p>
       </div>
     </div>
-    <nav class="tabs">
-      <button class="tab active" data-view="feed">Reports</button>
-      <button class="tab" data-view="spots">Hot Spots</button>
+    <nav class="tabs" aria-label="Pages">
+      <button class="tab active" data-view="home">Home</button>
       <button class="tab" data-view="sim">Simulator</button>
+      <button class="tab" data-view="feed">Reports</button>
+      <button class="tab" data-view="spots">Hot Spots</button>
       <button class="tab" data-view="pledge">Pledge</button>
       <button class="tab" data-view="facts">Facts</button>
       <button class="tab" data-view="about">Why?</button>
@@ -30,8 +31,219 @@
 
   <main>
 
+
+    <!-- ===== VIEW 0: HOME (the landing page) ===== -->
+    <section id="view-home" class="view active">
+
+      <!-- The stage: a full-width dark opening with the phone preview -->
+      <div class="stage on-dark" id="home-hero">
+        <div class="stage-photo"></div>
+        <canvas id="bokeh" class="bokeh" aria-hidden="true"></canvas>
+        <div class="wrap stage-inner">
+          <div class="stage-copy">
+            <span class="eyebrow">Milton HaCKSS · Reimagining Milton</span>
+            <h2 class="home-title">Every car is a <span class="accent">milligram.</span></h2>
+            <p class="home-lead">A traffic jam isn't made by all the cars. It's made by the <strong>last few</strong>
+              that push a road over its limit. Miligram shows Milton which small changes make a jam disappear.</p>
+            <div class="cta-row">
+              <button class="btn big" type="button" data-goto="sim">Try the simulator <span data-icon="arrow"></span></button>
+              <button class="btn ghost big" type="button" data-goto="feed">Read the reports</button>
+            </div>
+
+            <div class="figures">
+              <div class="figure">
+                <div class="figure-num"><span id="home-extra">0</span>%</div>
+                <div class="figure-label">of Derry Rd's morning cars are over its limit. They make the whole jam.</div>
+              </div>
+              <div class="figure">
+                <div class="figure-num"><span id="home-cut">0</span>%</div>
+                <div class="figure-label">less time stuck if just 1 in 10 drivers walk, bike or take the bus.</div>
+              </div>
+              <div class="figure">
+                <div class="figure-num"><span id="home-hours-before">0</span><span class="arrow-text"> → </span><span id="home-hours-after">0</span><span class="arrow-text"> h</span></div>
+                <div class="figure-label">lost by all drivers each morning.</div>
+              </div>
+            </div>
+            <p class="fine">Numbers come from our Derry Rd model. They are estimates, not real traffic counts.</p>
+          </div>
+
+          <div class="stage-phone">
+            <div class="phone-stage">
+              <div class="phone" id="phone">
+                <div class="phone-notch"></div>
+                <div class="phone-screen">
+                  <div class="app-bar">
+                    <span class="logo mini">mg</span>
+                    <strong>Miligram</strong>
+                    <span id="phone-title" class="app-sub">Reports</span>
+                  </div>
+                  <div class="screens">
+                    <div class="screen active" id="screen-0"></div>
+                    <div class="screen" id="screen-1"></div>
+                    <div class="screen" id="screen-2"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="phone-dots" role="group" aria-label="Choose a screen to preview">
+              <button type="button" class="dot active" data-screen="0" aria-label="Reports screen"></button>
+              <button type="button" class="dot" data-screen="1" aria-label="Hot Spots screen"></button>
+              <button type="button" class="dot" data-screen="2" aria-label="Simulator screen"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chapter 1: the animated roads -->
+      <section class="chapter">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow dark">See it happen</span>
+            <h3>Watch a jam disappear.</h3>
+            <p>Same road, same morning. On the bottom road, just 1 in 10 drivers walk, bike or take the bus.</p>
+          </div>
+          <div class="road-card">
+            <div class="road-top">
+              <strong>Derry Rd, <span id="home-clock">6:00</span></strong>
+              <span class="muted-light">1 car on the road = 10 real cars</span>
+            </div>
+            <div class="road-box">
+              <div class="road-head"><span class="road-title">Today</span><span id="home-count-before" class="road-count"></span></div>
+              <canvas id="home-road-before" class="road" role="img" aria-label="Animated road: cars waiting in line today"></canvas>
+            </div>
+            <div class="road-box">
+              <div class="road-head"><span class="road-title good">With 1 in 10 walking, biking or on the bus</span><span id="home-count-after" class="road-count"></span></div>
+              <canvas id="home-road-after" class="road" role="img" aria-label="Animated road: cars waiting in line with a small change"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chapter 2: in the car (a CarPlay-style dashboard render) -->
+      <section class="chapter dark on-dark">
+        <div class="wrap in-car">
+          <div>
+            <div class="section-head">
+              <span class="eyebrow">In the car</span>
+              <h3>A nudge at the moment it matters.</h3>
+              <p>Imagine Miligram on the dashboard. It sees the line on Derry Rd, tells you what it costs, and shows the small change that would help.</p>
+            </div>
+            <ul class="points">
+              <li><strong>It reads the road.</strong>The same model as the simulator: how many cars are waiting right now.</li>
+              <li><strong>It prices the jam.</strong>Minutes of delay, so the cost of leaving at 8:30 is clear.</li>
+              <li><strong>It suggests one small change.</strong>Leave 30 minutes later, share a ride, or take the bus.</li>
+            </ul>
+            <p class="dash-note">A concept render in the style of a car's dashboard display. It is not a real CarPlay app.</p>
+          </div>
+
+          <div class="dash-wrap" id="dash-wrap">
+            <div class="dash">
+              <div class="dash-bezel">
+                <div class="dash-screen" id="carplay">
+                  <aside class="cp-rail">
+                    <div class="cp-time" id="cp-time">8:15</div>
+                    <div class="cp-app"><span data-icon="mapPin"></span></div>
+                    <div class="cp-app active">mg</div>
+                    <div class="cp-app"><span data-icon="clock"></span></div>
+                  </aside>
+                  <div class="cp-main">
+                    <div class="cp-card cp-road">
+                      <div class="cp-label">Derry Rd · ahead</div>
+                      <canvas id="car-road" class="road" role="img" aria-label="Animated road showing the line of cars ahead"></canvas>
+                      <div class="cp-meter">
+                        <div class="cp-meter-top"><span>Delay</span><span id="cp-meter-label">No delay</span></div>
+                        <div class="cp-meter-track"><div class="cp-meter-fill" id="cp-meter-fill"></div></div>
+                      </div>
+                      <div class="cp-row">
+                        <span class="cp-big" id="cp-count">Traffic is flowing</span>
+                        <span class="cp-delay" id="cp-delay">No delay</span>
+                      </div>
+                    </div>
+                    <div class="cp-col">
+                      <div class="cp-card cp-tip" id="cp-tip">
+                        <div class="cp-label">Suggestion</div>
+                        <strong id="cp-tip-title">Good time to drive</strong>
+                        <span id="cp-tip-sub">No line on Derry Rd.</span>
+                      </div>
+                      <div class="cp-card cp-tip good">
+                        <div class="cp-label">If 1 in 10 switch</div>
+                        <strong id="cp-cut">86% less time stuck</strong>
+                        <span>All drivers on Derry Rd (estimate)</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="dash-vents"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chapter 3: four steps -->
+      <section class="chapter tint">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow dark">How it works</span>
+            <h3>Four steps, one idea.</h3>
+          </div>
+          <div class="steps">
+            <button type="button" class="step" data-goto="feed">
+              <span class="step-num">01</span>
+              <strong>Report</strong>
+              <span>Neighbours post where traffic is a problem. +1 mg adds weight.</span>
+            </button>
+            <button type="button" class="step" data-goto="spots">
+              <span class="step-num">02</span>
+              <strong>Find the hot spots</strong>
+              <span>The weight adds up per road, so the worst places are obvious.</span>
+            </button>
+            <button type="button" class="step" data-goto="sim">
+              <span class="step-num">03</span>
+              <strong>Simulate</strong>
+              <span>See how much a jam shrinks when a few drivers change one thing.</span>
+            </button>
+            <button type="button" class="step" data-goto="pledge">
+              <span class="step-num">04</span>
+              <strong>Pledge</strong>
+              <span>Pick one small change you can keep. The trips saved add up.</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Chapter 4: not another map -->
+      <section class="chapter">
+        <div class="wrap">
+          <div class="versus">
+            <div class="versus-card">
+              <span class="eyebrow dark">A map answers</span>
+              <h3>"Which road should I take?"</h3>
+              <p>It moves <em>you</em> around the jam. Everyone else is still in it, and the jam can just move to the next road.</p>
+            </div>
+            <div class="versus-card strong">
+              <span class="eyebrow">Miligram answers</span>
+              <h3>"How many cars have to change before there is no jam?"</h3>
+              <p>It works on the cause, not the route. For Derry Rd the answer is a small share of drivers, not everyone.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Closing call to action -->
+      <section class="chapter dark on-dark final-cta">
+        <div class="wrap">
+          <h3>One car is nothing.<br /><em>A few fewer is a morning back.</em></h3>
+          <div class="cta-row center">
+            <button class="btn big" type="button" data-goto="pledge">Add your milligram</button>
+            <button class="btn ghost big" type="button" data-goto="about">Why this is different</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
     <!-- ===== VIEW 1: REPORTS (the feed) ===== -->
-    <section id="view-feed" class="view active">
+    <section id="view-feed" class="view">
       <div class="hero">
         <h2>Every car is a milligram.</h2>
         <p>One car is nothing. A few hundred extra cars is a traffic jam.
@@ -193,11 +405,15 @@
           <input type="range" id="time-slider" min="0" max="15" value="9" aria-label="Time of morning" />
           <strong id="clock"></strong>
         </div>
-        <div class="lane-label">Today</div>
-        <div id="lane-before" class="lane"></div>
-        <div class="lane-label">With small changes</div>
-        <div id="lane-after" class="lane"></div>
-        <p class="hint">1 <span data-icon="car"></span> = 10 cars waiting. The numbers are estimates for the demo, not real traffic counts.</p>
+        <div class="road-box light">
+          <div class="road-head"><span class="road-title">Today</span><span id="lane-before" class="road-count"></span></div>
+          <canvas id="road-before" class="road" role="img" aria-label="Animated road: cars waiting in line today"></canvas>
+        </div>
+        <div class="road-box light">
+          <div class="road-head"><span class="road-title good">With small changes</span><span id="lane-after" class="road-count"></span></div>
+          <canvas id="road-after" class="road" role="img" aria-label="Animated road: cars waiting in line with the small changes"></canvas>
+        </div>
+        <p class="hint">1 <span data-icon="car"></span> on the road = 10 cars waiting. The numbers are estimates for the demo, not real traffic counts.</p>
       </div>
     </section>
 
