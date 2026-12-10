@@ -21,10 +21,13 @@ Miligram (*Mil*ton + *gram*) is a community board for Milton's small problems. R
 ## Running it
 You don't need to build anything. Open `index.html` in a browser.
 
-### Hosting on CodeStudio
-1. In CodeStudio (https://codestudio-ide-full-platform.web.app/), create a new HTML/CSS/JS project.
-2. Paste in or upload `index.html`, `style.css` and `script.js`, keeping those same file names.
-3. Run or publish the project. The files link to each other with relative paths, so nothing else needs to change.
+### Hosting on CodeStudio (fastest way)
+1. Open [`codestudio/index.html`](codestudio/index.html) on GitHub and click **Copy raw file**.
+2. In CodeStudio, open the project's `index.html`, select everything, and paste. That one file contains all the HTML, CSS and JS.
+3. Clear out the project's CSS and JS files, or delete them, so old code can't interfere.
+4. Run, then Publish or Share.
+
+`codestudio/index.html` is **generated**. Make your edits in `index.html`, `style.css` and `script.js`, then run `python3 tools/bundle.py` to rebuild it.
 
 ## Explaining the code (judging round 2)
 `script.js` is split into numbered sections, so you can walk through it in order:
