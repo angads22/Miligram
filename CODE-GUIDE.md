@@ -1,6 +1,6 @@
 # Code guide: what every part does
 
-Use this to explain the project in judging round 2. The site is **3 files**: `index.html` (what's on the page), `style.css` (how it looks), `script.js` (what it does). There are no libraries, no fonts to download and no images: even the roads are drawn with code. There is no build step.
+Use this to explain the project in judging round 2. The site is **3 files**: `index.html` (what's on the page), `style.css` (how it looks), `script.js` (what it does). There are no libraries, no fonts to download and no images: even the roads, the Milton map and the dose card are drawn with code (SVG and `<canvas>`, both built into every browser). There is no build step.
 
 **One-sentence version:** the HTML is the skeleton, the CSS is the paint, and the JavaScript fills the skeleton with data, draws the roads, and reacts when you click.
 
@@ -13,10 +13,12 @@ Use this to explain the project in judging round 2. The site is **3 files**: `in
 | `<head>` | The page title, the tab icon (a tiny inline picture, so no extra file), and the link to `style.css`. |
 | `<header>` with 7 `.tab` buttons | The navigation. Each button has `data-view="..."`, our own label that JavaScript reads as `tab.dataset.view` to know which section to show. |
 | `<section id="view-home">` | **Home** (the landing page): the dark `.stage` (headline, three big figures, the phone preview and a `<canvas>` for the background lights), a chapter with two road canvases, a chapter with the car-dashboard render, the four steps, "a map answers / Miligram answers", and a closing call to action. |
-| `<section id="view-sim">` | **Simulator**: a road dropdown, four quick-fix buttons, three sliders, result boxes, a chart box, and two road canvases for "play the morning". |
+| `<section id="view-sim">` | **Simulator**: the Milton scenario buttons, a road dropdown, four quick-fix buttons, three sliders, the fold-out `<details>` "under the hood" panel, result boxes, an empty `<svg id="sim-map">` for the map, a chart box, and two road canvases for "play the morning". |
 | `<section id="view-feed">` | **Reports**: the *Problem in Milton* card, the form, the search/filter bar, and an empty `<ul id="gram-list">` that JavaScript fills. |
-| `<section id="view-spots">` | **Hot Spots**: two empty chart boxes. |
-| `<section id="view-pledge">` | **Pledge**: a progress bar and an empty list of pledge cards. |
+| `<section id="view-spots">` | **Hot Spots**: an empty `<svg id="spots-map">` for the map and two empty chart boxes. |
+| `<section id="view-pledge">` | **Pledge**: the tipping-point box with its progress bar, and an empty list of pledge cards. |
+| `<dialog id="dose-dialog">` | The pop-up for the "morning dose" card. It holds an empty `<canvas>` that JavaScript draws on. |
+| `<footer>` | The "Reset demo data" link. |
 | `<section id="view-facts">` | **Facts**: an empty grid of flip cards. |
 | `<section id="view-about">` | **Why?**: the idea, a table of how we differ from what exists, and our limits. |
 | `<script src="script.js">` at the very bottom | Loaded last. The browser reads top to bottom, so every element already exists when the script looks for it with `getElementById`. |
@@ -55,6 +57,9 @@ Use this to explain the project in judging round 2. The site is **3 files**: `in
 | `.phone { transform: rotateY(calc(var(--tilt-x) * 14deg)) ... }` | The 3D tilt. JavaScript puts the mouse position into `--tilt-x` and `--tilt-y`, and CSS turns that into a rotation. |
 | `.dash { width: 820px; transform: scale(var(--dash-scale)) }` | The car dashboard is drawn at one fixed size (400px and stacked on a phone), then shrunk to fit. JavaScript works out `--dash-scale`. |
 | `.flip`, `.flip-inner`, `.face` | The flip cards (below). |
+| `.map`, `.map-road`, `.map-pin`, `.sim-shape` | The SVG maps. In SVG, `stroke` is the colour of a line and `fill` is the inside of a shape. |
+| `.vc-track`, `.vc-limit` | The V/C bars in the "under the hood" panel. The dashed `.vc-limit` line sits at 66.67% because the bar runs from 0 to 1.5, and 1.0 ÷ 1.5 = 0.667. |
+| `.dose-dialog::backdrop` | The dark see-through layer behind the dose-card pop-up. |
 | `.gram-body { min-width: 0 }` and `.gram-body p { overflow-wrap: anywhere }` | `min-width: 0` lets the text column shrink inside the flex row. `overflow-wrap: anywhere` lets a very long word wrap instead of stretching the page sideways. |
 | `.guide-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) }` | "Fit as many columns as you can, each at least 220 px wide, and share the leftover space equally." That's what makes the cards re-flow on a phone. |
 | `@media (max-width: 980px)`, `720px`, `520px` | Smaller screens. At 980 the Home opening stacks into one column. At 720 the tab bar takes the full width and "a map / Miligram answers" stack. At 520 everything becomes one column, each pledge card puts its button under the text, and the Hot Spots label and number columns get narrower. |
@@ -71,7 +76,10 @@ Lists that never change while the site runs.
 - `ICONS`: the line icons, as SVG path text. `CATEGORIES`, `ROADS`: fill the dropdowns.
 - `SEED_GRAMS`: the sample reports (demo content we wrote).
 - `SIM_ROADS`: each simulator road has a `capacity` (cars it can pass in 15 minutes) and `arrivals` (cars arriving in each 15-minute slot from 6:00 to 9:45). **These are our estimates.**
-- `PLEDGES`, `SEED_PLEDGE_COUNTS`, `PLEDGE_GOAL`: the pledge cards and demo counts.
+- `SIM_MAP_IDS`, `SIM_BADGES`: where each simulator road sits on the map.
+- `SCENARIOS`: the one-click Milton scenarios. Each one is just a road and three slider values.
+- `PLEDGES`, `SEED_PLEDGE_COUNTS`, `TIPPING_SHARE` (5%): the pledge cards, demo counts and the tipping point.
+- `MAP_ROADS`, `MAP_PINS`: the map. Each road is a straight line from one `[x, y]` point to another on a 600 × 380 grid (y goes *down* the page). It's a simple drawing, not to scale.
 - `FACTS`: the flip-card text. 13 of the 15 cards name a source. The other two (*Carpool math* and *How our simulator works*) explain our own math and model.
 - Settings like `SLOT_MINUTES = 15`, `SHIFT_SLOTS = 2` (a 30-minute shift is 2 slots), `CARS_PER_ICON = 10` (one car in a picture stands for 10 real cars) and `PLAY_SPEED`.
 
@@ -94,6 +102,8 @@ Everything on screen is drawn from these variables plus the slider values.
 Small tools used everywhere.
 - `el(tag, className, text)` builds one HTML element. It sets the text with `textContent`, **not** `innerHTML`, so anything a user types is shown as plain text and can't inject code.
 - `icon(name)` builds one SVG icon from `ICONS`. `setText(id, text)`, `addUp(list)`, `biggest(list)`, `timeAgo(timestamp)`, `fillSelect(...)`.
+- `svgEl(tag, attrs, parent)` builds one SVG shape for the maps. SVG needs `createElementNS` with the SVG "namespace", or the browser won't draw it.
+- `clockTime(516)` turns minutes since midnight into `"8:36"`. `withCommas(4320)` gives `"4,320"`.
 
 ### Section 5: Reports feed (`renderFeed`)
 Three steps: **filter** (search box + category), **sort** (heaviest or newest), **draw** (one `<li>` per report via `makeGramItem`). Whenever data changes, we clear the list and redraw it from the variables. A report you just posted gets the class `fresh` (it slides in), and one you just voted on gets `bump` on its number (it pops). Both are reset right after the draw, so they only happen once.
@@ -107,6 +117,8 @@ Three steps: **filter** (search box + category), **sort** (heaviest or newest), 
 ### Section 7: Hot Spots (`weightBy`, `renderChart`)
 - `weightBy("road")` adds up the weight of every report per road and returns a sorted list.
 - `renderChart` draws one bar per row. The longest bar is 100% wide, and every other bar is `value / max * 100` percent. It also stores each width in `data-width`, so `growBars` (section 11) can replay the growing.
+- `drawBaseMap(svg)` draws the plain map: a `<line>` per road, the road names, the 401 interchanges and the GO station. Both maps start from it.
+- `renderSpotsMap()` adds a pin per road. The radius is `7 + √weight × 2.2`. We use the **square root** so the pin's *area* grows with the weight: a road with 4× the weight gets a pin 2× as wide, not 4× (which would cover the map). Clicking a pin puts the road name in the Reports search box and switches page.
 
 ### Section 8: The simulator (the core idea)
 **Time is cut into 15-minute slots.** Slot 0 is 6:00, slot 1 is 6:15, and so on up to 9:45. A slot is named by when it *starts*, and the number we keep for it is the line **at the end of** that slot. So "the 8:00 slot: 230 cars" means 230 cars waiting at about 8:15.
@@ -137,15 +149,25 @@ In the 8:00 slot, 540 cars arrive and the road passes 450, so the line grows fro
 - `carsOverLimit(arrivals, capacity)`: in every slot where more cars arrive than the road can pass, add up the extra ones. For Derry that's 10 + 50 + 80 + 90 + 60 + 10 = **300 cars out of 5,990 (5%)**. Only those extra cars make the jam, which is why it's so sensitive.
 - `hoursLost(queues)`: add up the line at the end of every slot, then multiply by 15 minutes. For Derry that's 1,420 car-slots × 0.25 h = **355 hours** in total, for **all drivers together**. It isn't per person, and the same waiting car is counted once for every slot it waits.
 - `longestWait(queues, capacity)`: biggest line ÷ capacity × 15 minutes. On Derry the longest line is 300 cars, and 450 get through every 15 minutes, so the last car in it waits 300/450 of 15 minutes = **10 minutes**.
-- `jamEnd(queues)`: finds the last slot that still has a line (of at least one whole car), then shows the time **two slots later**. The line is still there when the next slot starts and is certainly gone by the end of the slot after that. For Derry the last slot with a line is 9:00, so it says **9:30**. For a road that never jams it says "no jam".
-- `applyPreset(button)`: the quick-fix buttons. Each button stores its slider values in `data-carpool`, `data-active` and `data-shift`. Clicking one copies those numbers into the sliders, calls `renderSim()`, and scrolls the result headline into view (it is further down the page, so otherwise nothing would seem to happen).
-- `renderSim()`: reads the sliders, runs the model **twice** (today vs. with changes), and writes the numbers, the headline, the chart and the roads. The headline only says "the jam disappears" when the *Jam is gone by* box says "no jam", and it never says 100% while some waiting is left.
+- `jamClearMinute(queues, arrivals, capacity)`: the exact minute the line hits 0. It finds the last slot with a line of at least one whole car. On Derry Rd that slot ends at 9:15 with 140 cars left. From 9:15 to 9:30 the road passes 450 but only 300 arrive, so the line shrinks by 150 per 15 minutes. 140 ÷ 150 × 15 = 14 minutes after 9:15, which is **9:29 AM**. A road that never jams returns `null` ("no jam"). `clearHeadline` turns two of these into *"The jam clears at 9:11 AM instead of 9:29 AM: 18 minutes sooner."*
+- `applyScenario(scenario)`: the Milton scenario buttons. It sets the road dropdown **and** the three sliders, then calls `renderSim()`. A scenario is nothing more than four numbers.
+- `applyPreset(button)`: the quick-fix buttons. Each button stores its slider values in `data-carpool`, `data-active` and `data-shift`. Clicking one copies those numbers into the sliders (on whatever road is picked) and calls `renderSim()`.
+- `renderSim()`: reads the sliders, runs the model **twice** (today vs. with changes), and writes the numbers, the jam-clear headline, the line under it, the over-limit insight, the equations, the map, the chart and the roads. The line under the headline only says "the jam disappears" when the *Jam clears at* box says "no jam", and it never says 100% while some waiting is left.
+- `renderMath()`: the "under the hood" panel. It shows the real numbers for the busiest 15 minutes:
+  1. **The queue equation** with numbers filled in, e.g. `140 + 540 − 450 = 230 cars`. This is the only formula that produces our results.
+  2. **V/C**, volume ÷ capacity: `540 ÷ 450 = 1.20`. Over 1.0, a line forms.
+  3. **The BPR formula**, `1 + 0.15 × (V/C)⁴`, the standard planning formula, shown as a cross-check only.
+- `renderSimMap()`: runs the model for **every** simulator road with the current sliders and colours each one by its longest wait. `waitColour()` slides the HSL hue from 140 (green, 0 min) to 10 (red, 10+ min), so even a small slider move visibly changes the colour.
+- `tippingPoint(road)`: the smallest share of drivers who would have to walk, bike or take the bus for the jam to disappear. It simply tries 0%, 1%, 2% … and stops at the first one where `jamClearMinute` says there is no jam. Derry Rd: **17%** (about 1 in 6). Thompson Rd 19%, the school zone 37%.
 - `buildSimChart()` makes the chart's 16 pairs of bars **once**. `renderSimChart()` only sets each bar's `height`, so the CSS `transition` makes the bars glide to their new size. `riseSimChart()` sets them to zero and back, so they grow up when you open the page.
 - `renderLanes()` reads the time slider, writes text like "230 cars waiting" (`waitingText`), and tells the two road pictures how many cars to draw (`carsToDraw`: one picture per 10 cars waiting, so 300 waiting cars is 30 pictures in two lanes). The drawing itself is section 12.
 - `togglePlay()` moves the time slider forward every 700 ms using `setInterval`. `stopPlay()` stops it, and `showView` calls it when you leave the simulator.
 
 ### Section 9: Pledges
-`renderPledges` draws a card per pledge and adds `count × tripsPerWeek` to get the total trips taken out of the jam. `togglePledge` adds or removes this browser's pledge.
+- `renderPledges` draws a card per pledge and adds `count × tripsPerWeek` to get the total trips taken out of the jam. `togglePledge` adds or removes this browser's pledge, and a new pledge opens its dose card.
+- `tippingGoal()`: all the morning car trips on the five simulator roads × 5 weekdays × 5% = about 4,320 trips a week. `tippingExample()` runs the simulator with 5% fewer cars on Derry Rd to write the sentence under it, so that sentence always matches the model.
+- `hoursSavedPerTrip(road)`: run the model twice, once normally and once with **one car fewer** in the busiest 15 minutes, and subtract. That one car would have sat in the line in every slot until the jam cleared, so removing it saves everyone behind it some time. On Derry Rd it's 1.25 hours per trip. The dose card multiplies that by the pledge's trips per week.
+- `drawDoseCard()`: draws the prescription label on a `<canvas>` with `fillRect`, `arc` and `fillText`. We draw at twice the size so the downloaded PNG is sharp. `wrapText()` breaks long text into lines by measuring each word with `measureText`. `canvas.toDataURL("image/png")` turns the drawing into an image the Download link can save.
 
 ### Section 10: Fact cards
 `renderFacts` builds the flip cards. The title is repeated at the top of the back so the back makes sense on its own. Clicking one (or pressing Enter or Space when it's selected with the Tab key) toggles the `flipped` class, and CSS does the turning.
@@ -209,7 +231,7 @@ Runs once when the page loads: swaps the `data-icon` spans for icons, fills the 
 
 **Why do the animations stop when I leave a page?** Every timer is started when you open a page and stopped in `showView` when you leave it, so nothing keeps running in the background.
 
-**The chart says 230 at 8:00. Is that the line at 8:00?** The road animation says 230 cars waiting when the clock reads 8:00, and the 8:00 bar in the chart is the same number. It's the line at the **end** of the 8:00 slot, so about 8:15. Likewise, "Jam is gone by 9:30" is the time by which the line is certainly gone, since 140 cars are still waiting at 9:15.
+**The chart says 230 at 8:00. Is that the line at 8:00?** The road animation says 230 cars waiting when the clock reads 8:00, and the 8:00 bar in the chart is the same number. It's the line at the **end** of the 8:00 slot, so about 8:15. The "Jam clears at" time is worked out to the minute inside the slot where the line runs out: 140 cars are still waiting at 9:15, and the line is empty at 9:29 AM (see `jamClearMinute`).
 
 **What does "Total hours all drivers lose" mean?** It's the waiting time of every stuck driver added together, not one person's wait. 355 hours is exactly 1,420 car-slots of 15 minutes (1,420 × 0.25). One person's worst wait is the "Longest wait" box (10 minutes on Derry).
 
@@ -233,4 +255,10 @@ Runs once when the page loads: swaps the `data-icon` spans for icons, fills the 
 
 **How can +1 mg add up across neighbours if it is all in localStorage?** Today it does not: each browser keeps its own copy, so a second visitor sees only the sample reports. We built the one-browser version to show how the weights, Hot Spots and the phone preview would work. Sharing needs a server, which is part of the plan above. `myVotes` stops you voting twice in one browser, but clearing browser data resets it.
 
-**What would you build next?** A traffic data API for real starting numbers, phone location (with permission) so jams are found automatically, a shared database so everyone sees the same reports, and a ranked list for the Town.
+**Why doesn't V/C drop below 1.0 when the jam mostly goes away?** V/C is only the busiest 15 minutes. The line is built from the *extra* cars in every over-the-limit slot added together. At 5% fewer cars on Derry Rd, V/C only goes from 1.20 to 1.14, but there are fewer slots over the limit (6 → 4) and each one adds fewer cars, so the total waiting halves.
+
+**Why a drawn map instead of Google Maps or Leaflet?** It needs no internet connection or library, and we can explain every line: each road is one `<line>` between two points.
+
+**Is the dose card's number real?** It's the simulator's estimate using our demo road numbers: one car fewer in the busiest 15 minutes, times the trips per week.
+
+**What would you build next?** A traffic data API with real counts (for example from Halton Region) for the starting numbers, phone location (with permission) so jams are found automatically, a shared database so everyone sees the same reports (and judges' phones could post live), a real street map, and a ranked list for the Town.

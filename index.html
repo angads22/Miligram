@@ -302,14 +302,14 @@
             <small class="source">Statistics Canada 2021 census, via Halton Region</small>
           </div>
           <div class="stat">
-            <div class="stat-value">Since 2019</div>
-            <div class="stat-label">Halton Region has been widening Britannia Rd to six lanes, and it is still under construction. Widening takes years.</div>
-            <small class="source">Halton Region, Britannia Road project page</small>
+            <div class="stat-value">2½ years</div>
+            <div class="stat-label">for just the first phase of widening Britannia Rd to six lanes (September 2019 to February 2022). Derry Rd's widening is planned for 2031. Widening takes years.</div>
+            <small class="source">Halton Region, via Insauga (2022); Halton Region capital plan</small>
           </div>
           <div class="stat">
-            <div class="stat-value">20%</div>
-            <div class="stat-label">of morning traffic in the Toronto region is connected to getting students to school.</div>
-            <small class="source">Metrolinx</small>
+            <div class="stat-value">By car</div>
+            <div class="stat-label">is the most common way Halton kids aged 3 to 17 got to school in 2019, and those trips all land in the half hour before the bell.</div>
+            <small class="source">Halton Region, Active transportation among children and youth (2024)</small>
           </div>
         </div>
         <p class="hint"><strong>Who feels it:</strong> commuters, parents on the school run, students, and everyone who just moved to Milton.</p>
@@ -354,6 +354,12 @@
            but this is the kind of evidence the Town could act on.</p>
       </div>
       <div class="card">
+        <h3>On the map</h3>
+        <p class="hint map-hint">Bigger pin = more weight. Click a pin to see its reports. A simple drawing of Milton's main roads, not to scale.</p>
+        <svg id="spots-map" class="map" role="img" aria-label="Map of Milton's main roads with a pin for each road. Bigger pins have more weight."></svg>
+        <p id="spots-offmap" class="hint"></p>
+      </div>
+      <div class="card">
         <h3>By road</h3>
         <div id="road-chart" class="bar-chart"></div>
       </div>
@@ -369,8 +375,14 @@
       <div class="hero">
         <h2>What if a few of us changed one small thing?</h2>
         <p>A road works fine until it's full. After that, every extra car joins a line.
-           Pick a road and move the sliders to see what happens when a small share of
+           Pick a Milton scenario, or pick a road and move the sliders, to see what happens when a small share of
            drivers change their trip.</p>
+      </div>
+
+      <div class="card">
+        <h3>Milton scenarios</h3>
+        <div id="scenario-row" class="scenario-row"></div>
+        <p id="scenario-note" class="hint scenario-note"></p>
       </div>
 
       <div class="card">
@@ -402,11 +414,33 @@
           <small>Half leave 30 minutes earlier and half leave 30 minutes later.</small>
         </div>
         <button id="sim-reset" class="btn ghost" type="button">Reset sliders</button>
+
+        <details class="math">
+          <summary><span data-icon="calculator"></span> Under the hood: the live equations</summary>
+          <div class="math-body">
+            <p class="math-title">1. The queue: this is what every number on this page comes from</p>
+            <p class="eq">cars waiting at <span id="math-time"></span> = cars already waiting + cars arriving − cars the road lets through</p>
+            <p class="eq-row"><span class="before-text">Today:</span> <span id="math-queue-before"></span></p>
+            <p class="eq-row"><span class="after-text">With changes:</span> <span id="math-queue-after"></span></p>
+
+            <p class="math-title">2. Volume ÷ capacity (V/C) in the busiest 15 minutes</p>
+            <p class="eq">Over 1.0 means more cars want the road than it can pass, so a line starts to form.</p>
+            <div class="vc-row"><span class="vc-name before-text">Today</span><div class="vc-track"><div id="vc-bar-before" class="vc-bar before"></div><div class="vc-limit"></div></div><strong id="vc-before"></strong></div>
+            <div class="vc-row"><span class="vc-name after-text">Changes</span><div class="vc-track"><div id="vc-bar-after" class="vc-bar after"></div><div class="vc-limit"></div></div><strong id="vc-after"></strong></div>
+            <p class="eq-row">15-minute slots over the limit: <strong id="math-over"></strong></p>
+
+            <p class="math-title">3. Cross-check: the BPR formula traffic planners use</p>
+            <p class="eq">trip time = normal trip time × (1 + 0.15 × (V/C)<sup>4</sup>)</p>
+            <p class="eq-row">In the busiest 15 minutes, a trip takes <span id="bpr-before" class="before-text"></span> today and <span id="bpr-after" class="after-text"></span> with changes.</p>
+            <p class="hint">The BPR formula is shown for comparison only. The results above come from the queue in step 1.</p>
+          </div>
+        </details>
       </div>
 
       <div class="card">
         <h3>The result</h3>
         <p id="sim-headline" class="headline" aria-live="polite"></p>
+        <p id="sim-subline" class="subline"></p>
         <p id="sim-excess" class="insight"></p>
         <p id="sim-tipping" class="insight"></p>
         <p class="hint">Based on our own estimated numbers, not real traffic counts. The point is how the jam <em>reacts</em> to small changes.</p>
@@ -420,10 +454,18 @@
             <div class="stat-value"><span id="wait-before" class="before-text"></span> → <span id="wait-after" class="after-text"></span></div>
           </div>
           <div class="stat">
-            <div class="stat-label">Jam is gone by</div>
+            <div class="stat-label">Jam clears at</div>
             <div class="stat-value"><span id="end-before" class="before-text"></span> → <span id="end-after" class="after-text"></span></div>
           </div>
         </div>
+        <button id="cta-pledge" class="btn cta-pledge" type="button">Make it real: pledge one small change →</button>
+      </div>
+
+      <div class="card">
+        <h3>Milton's roads with these changes</h3>
+        <p class="wait-scale">Longest wait: <span>0 min</span> <span class="wait-scale-bar"></span> <span>10+ min</span></p>
+        <svg id="sim-map" class="map" role="img" aria-label="Map of Milton coloured by how jammed each simulator road is with the current slider settings."></svg>
+        <p class="hint">The sliders apply to every coloured road at once. Click one to pick it. The dot is the school drop-off zone. Not to scale.</p>
       </div>
 
       <div class="card">
@@ -462,15 +504,28 @@
         <p>The simulator shows it only takes a small share of drivers. Pick one small change
            you can actually keep. Every pledge takes trips out of the worst jams.</p>
       </div>
-      <div class="card">
+      <div class="card tipping">
+        <h3>The tipping point: 5% of morning car trips</h3>
+        <p>On the five roads in our simulator, 5% of the weekday-morning car trips is about
+           <strong id="goal-number"></strong> trips a week. <span id="tipping-example"></span></p>
         <div class="goal-text">
-          <strong id="trips-saved">0</strong> rush-hour car trips taken out of the jam every week
-          <span class="muted">· goal: <span id="goal-number"></span> · demo numbers</span>
+          <strong id="trips-saved">0</strong> trips a week pledged so far
+          <span class="muted">· <span id="goal-percent"></span> of the way there · demo numbers</span>
         </div>
         <div class="bar-track big"><div id="goal-fill" class="bar-fill"></div></div>
       </div>
       <div id="pledge-list" class="pledge-list"></div>
     </section>
+
+    <!-- Pop-up with the "Your morning dose" card (drawn on a <canvas> by script.js) -->
+    <dialog id="dose-dialog" class="dose-dialog">
+      <h3>Your morning dose</h3>
+      <canvas id="dose-canvas" class="dose-canvas"></canvas>
+      <div class="dose-actions">
+        <a id="dose-download" class="btn" download="miligram-morning-dose.png" href="#"><span data-icon="download"></span> Download card</a>
+        <button id="dose-close" class="btn ghost" type="button">Close</button>
+      </div>
+    </dialog>
 
     <!-- ===== VIEW 5: FACTS ===== -->
     <section id="view-facts" class="view">
@@ -497,9 +552,9 @@
         <p><strong>How Miligram does it:</strong></p>
         <ol>
           <li><strong>Reports:</strong> residents post where traffic is a problem and add weight with +1 mg.</li>
-          <li><strong>Hot Spots:</strong> the weight adds up per road, so the worst spots are obvious.</li>
-          <li><strong>Simulator:</strong> shows how much a jam shrinks when a few drivers carpool, walk, bike, bus, or shift their trip.</li>
-          <li><strong>Pledge:</strong> people commit to one small change, and the trips saved add up.</li>
+          <li><strong>Hot Spots:</strong> the weight adds up per road, on charts and on a map, so the worst spots are obvious.</li>
+          <li><strong>Simulator:</strong> shows when a jam clears if a few drivers carpool, walk, bike, bus, or shift their trip.</li>
+          <li><strong>Pledge:</strong> people commit to one small change, get a "morning dose" card, and the trips saved add up towards the tipping point.</li>
         </ol>
 
         <h3>How is this different from what exists?</h3>
@@ -541,15 +596,17 @@
 
         <p><strong>The name:</strong> <em>Mil</em>ton + <em>gram</em>. A milligram is tiny. So is one car.
           Together they weigh a lot.</p>
-        <p><strong>Built with:</strong> HTML, CSS and plain JavaScript. Reports and pledges are saved in your
-          browser with <code>localStorage</code>.</p>
-        <button id="reset-btn" class="btn ghost" type="button">Reset demo data</button>
+        <p><strong>Built with:</strong> HTML, CSS and plain JavaScript, with no libraries. The map is drawn as SVG and the
+          dose card on a <code>&lt;canvas&gt;</code>. Reports, votes and pledges are saved in your browser with <code>localStorage</code>.</p>
       </div>
     </section>
 
   </main>
 
-  <footer>Made for Milton HaCKSS · Reimagining Milton</footer>
+  <footer>
+    Made for Milton HaCKSS · Reimagining Milton
+    <button id="reset-btn" class="link-btn" type="button">Reset demo data</button>
+  </footer>
 
   <script src="script.js"></script>
 </body>

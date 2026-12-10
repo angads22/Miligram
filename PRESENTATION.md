@@ -8,7 +8,7 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 
 ## Before you present (2 minutes)
 1. Open the live site on the device you'll present from. Hard-refresh with Ctrl+Shift+R so you have the latest version.
-2. Open **Why?** and press **Reset demo data**, then confirm. This makes your screen match the numbers in this guide (Reports shows **Total weight reported: 260 mg**).
+2. Scroll to the bottom of any page and press **Reset demo data** in the footer, then confirm. This makes your screen match the numbers in this guide (Reports shows **Total weight reported: 260 mg**).
 3. Go back to **Home** (click the Miligram name at the top left). Start there.
 4. If Wi-Fi fails, open `index.html` from a downloaded copy of the repo (GitHub: Code, Download ZIP). It works offline. Keep one copy on the presenting laptop and one on a USB stick.
 5. On a phone, swipe the tab bar sideways to reach Pledge, Facts and Why?.
@@ -24,12 +24,12 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 
 **Say:**
 - "Milton's population grew from 110,128 to 132,979 between the 2016 and 2021 censuses. That's 20.7%." *(Statistics Canada, via Halton Region)*
-- "Halton Region started widening Britannia Rd to six lanes in 2019 and it's still under construction. Widening takes years, but jams happen every morning."
-- "Metrolinx estimates 20% of morning traffic in the Toronto region is connected to the school run." *(say "Toronto region", not "Milton")*
+- "Halton Region started widening Britannia Rd to six lanes in September 2019, and just the first phase took until February 2022. Derry Rd's widening is planned for 2031. Widening takes years, but jams happen every morning."
+- "In Halton, the most common way kids get to school is by car, and those trips all land in the half hour before the bell." *(Halton Region, 2019 survey data)*
 - "It affects commuters, parents doing school drop-off, students, and everyone who just moved here."
 
 **If a judge asks:**
-- *Is the data real?* "The population, Britannia Rd and school-run facts come from Statistics Canada, Halton Region and Metrolinx. Each is on the Facts page with its source. The sample reports and the simulator's road numbers are our own estimates, and the site says so."
+- *Is the data real?* "The population, road-widening and school-trip facts come from Statistics Canada and Halton Region. Each is on the Facts page with its source. The sample reports and the simulator's road numbers are our own estimates, and the site says so."
 - *Why traffic?* "Everyone in Milton feels it, and it's one of the problems where a small group of people can make a visible difference."
 
 ---
@@ -40,13 +40,13 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 **Show a full loop, in this order:**
 1. **Home:** the phone preview, the road that clears, and the car dashboard.
 2. **Reports:** post a gram, press **+1 mg** on another, then use search and **Heaviest first / Newest first**.
-3. **Hot Spots:** the weight is added up per road.
-4. **Simulator:** press a quick-fix button, then drag a slider by hand.
-5. **Pledge:** press **I pledge** and watch the total move.
+3. **Hot Spots:** the weight is added up per road. Point at the map: the biggest pin is the heaviest road. Click it to jump to its reports.
+4. **Simulator:** press a quick-fix button, then drag a slider by hand and watch the roads on the map change colour.
+5. **Pledge:** press **I pledge**. The "morning dose" card pops up (you can download it), and the total moves towards the 5% tipping point.
 6. Refresh the page. Your report and pledge are still there.
 
 **Say:**
-- "It's three files with no libraries and nothing to download, not even fonts or pictures. Even the roads are drawn with code."
+- "It's three files with no libraries and nothing to download, not even fonts or pictures. Even the roads and the map are drawn with code."
 - "Everything is saved in the browser's `localStorage`, so it survives a refresh."
 - "Anything a person types is shown as plain text, so nobody can inject code into the page."
 - "It works on a phone-sized screen too, and if your device is set to reduce motion, the animations switch off."
@@ -78,9 +78,9 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 |---|---|---|
 | 0:00 – 0:45 | **Home** | "Every car is a milligram." Read the three big numbers: 5% of cars cause the jam, 86% less time stuck, 355 hours down to 50. Say: "These come from our Derry Rd model, and they're estimates." Point at the phone: "This is what Miligram would look like as an app." |
 | 0:45 – 1:15 | **Home**, scroll down | "Watch a jam disappear." The two roads play a morning: today (red line) and with 1 in 10 drivers walking, biking or taking the bus (green, flowing). Then the dark *In the car* section: "A concept of how it could show up on a car's dashboard. It's a concept render, not a real CarPlay app." |
-| 1:15 – 1:45 | **Reports**, then **Hot Spots** | Read the three numbers in *The problem in Milton*. "Roads take years to widen. Jams happen every morning." Post a gram, press +1 mg, open **Hot Spots**: "The weight adds up per road, so the worst spots are obvious. These are sample reports." |
+| 1:15 – 1:45 | **Reports**, then **Hot Spots** | Read the three numbers in *The problem in Milton*. "Roads take years to widen. Jams happen every morning." Post a gram, press +1 mg, open **Hot Spots** and point at the biggest pin on the map: "The weight adds up per road, so the worst spots are obvious. These are sample reports." |
 | 1:45 – 3:30 | **Simulator** | See the demo below. This is the centre of the presentation. |
-| 3:30 – 4:00 | **Pledge** | "A report only helps if people act. Pick one small change. The trips each pledge takes out of the jam add up." |
+| 3:30 – 4:00 | **Pledge** | "A report only helps if people act. Pick one small change." Press **I pledge** to show the dose card. "The trips each pledge takes out of the jam add up towards the tipping point: 5% of morning car trips." |
 | 4:00 – 4:20 | **Why?** | The comparison table, in one sentence per row. |
 | 4:20 – 5:00 | **Code** | Open `script.js` to the `simulate` function. See below. |
 
@@ -88,14 +88,17 @@ If you're short on time, cut **Pledge** and **Why?** first. Never cut the Simula
 
 ### The simulator demo (Derry Rd, the first road in the list)
 1. Read the line under the headline: "Today, **300 of the 5990 cars (5%)** arrive over the road's limit. Those extra cars are the whole jam."
-2. Press **1 in 10 walk, bike or bus**. The headline reads: **"Only 10% fewer cars, but 86% less time stuck in traffic."**
+2. Press **1 in 10 walk, bike or bus**. The headline reads: **"The jam clears at 8:51 AM instead of 9:29 AM: 38 minutes sooner for everyone behind you."** Under it: **"Only 10% fewer cars, but 86% less time stuck in traffic."**
    - Total hours lost: **355 h → 50 h**
    - Longest wait: **10 min → 2 min**
-   - Jam is gone by: **9:30 → 9:00**
-3. Press **1 in 10 share a ride**: **"Only 5% fewer cars, but 52% less time stuck in traffic."** Say: "Two people in one car means one car fewer, so 1 in 10 sharing is 5% fewer cars."
-4. Press **Play the morning**. The two roads (today above, with changes below) show the line of cars growing, peaking, and clearing. The cars you see are the model's number drawn as pictures (one picture is 10 cars).
-5. Under the headline, read the tipping point: "To make the jam disappear completely, about **17%** of drivers (1 in 6) would need to walk, bike or take the bus." Say: "That is the answer to our question: not everyone, about 1 in 6."
-6. Switch the road to **School drop-off zone**. Say: "A school gate has the same shape: almost everyone arrives in the same half hour. It is our hard case: it needs about 37% to remove the jam, though 1 in 10 still cuts the time stuck by 45%." Showing the hard case honestly makes the Derry result more believable.
+   - Jam clears at: **9:29 AM → 8:51 AM**
+3. Press **1 in 10 share a ride**: **"The jam clears at 9:11 AM instead of 9:29 AM: 18 minutes sooner."** Say: "Two people in one car means one car fewer, so 1 in 10 sharing is 5% fewer cars. That alone halves the waiting."
+4. Scroll to **Milton's roads with these changes**. Drag a slider and watch every road on the map slide from red towards green.
+5. Press the Milton scenario **Milton GO crunch**: "15% share a ride and 10% take the bus or bike to the station, and the jam clears **67 minutes sooner**." *(Other scenarios: School bell rush, 25 min sooner; Britannia lane closure, 29 min sooner.)*
+6. Press **Play the morning**. The two roads (today above, with changes below) show the line of cars growing, peaking, and clearing. The cars you see are the model's number drawn as pictures (one picture is 10 cars).
+7. Under the headline, read the tipping point: "To make the jam disappear completely, about **17%** of drivers (1 in 6) would need to walk, bike or take the bus." Say: "That is the answer to our question: not everyone, about 1 in 6."
+8. Switch the road to **School drop-off zone**. Say: "A school gate has the same shape: almost everyone arrives in the same half hour. It is our hard case: it needs about 37% to remove the jam, though 1 in 10 still cuts the time stuck by 45%." Showing the hard case honestly makes the Derry result more believable.
+9. *For technical judges:* open **Under the hood: the live equations** and show the queue equation with the real numbers, and the V/C bar dropping towards the 1.0 line.
 
 ### The code (45 seconds)
 Say: "The model is one short function, `simulate`, and the idea is two lines. We go through the morning in 15-minute slots. Cars arrive, the road lets a fixed number through, and whatever's left waits for the next slot. That leftover is the jam." Then point at:
@@ -105,7 +108,7 @@ queue = queue + arrivals[i] - capacity;
 if (queue < 0) queue = 0;
 ```
 
-Mention the worked example from `CODE-GUIDE.md`: in the 8:00 slot on Derry, 540 cars arrive and 450 get through, so 90 more join a line of 140, making 230. The line peaks at 300 and only clears in the 9:15 slot, so the jam outlasts the peak.
+Mention the worked example from `CODE-GUIDE.md`: in the 8:00 slot on Derry, 540 cars arrive and 450 get through, so 90 more join a line of 140, making 230. The line peaks at 300 and only clears at 9:29 AM, so the jam outlasts the peak.
 
 Add: "The pictures don't make up traffic. The model decides how many cars wait, and the road canvas just draws that number."
 
@@ -122,7 +125,8 @@ Add: "The pictures don't make up traffic. The model decides how many cars wait, 
 ## Things NOT to say
 - Don't say the sample reports or pledge counts are real. They're demo data and the site labels them that way.
 - Don't say the simulator's capacity or arrival numbers are measured. They're estimates.
-- Don't say "20% of Milton's morning traffic is school traffic". The Metrolinx figure is for the Toronto region.
+- Don't quote "20% of morning traffic is the school run". We couldn't find that figure in any Metrolinx source, so we took it off the site.
+- Don't say the map is to scale, or that the dose card's hours are measured. The map is a simple drawing, and the hours come from our demo numbers.
 - Don't say "this fixes traffic". Say "it shows how a small share of drivers can shrink a jam".
 - Don't say the car dashboard is a real CarPlay app. It's a **concept render** made with HTML and CSS. A real CarPlay app has to be a native iPhone app.
 - Don't say we partner with, or are endorsed by, the Town of Milton, Halton Region, a school, or any company. We aren't. The slides say nothing about partnering.

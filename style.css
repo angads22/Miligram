@@ -207,7 +207,7 @@ textarea { width: 100%; resize: vertical; }
 
 /* ---------- Field guide flip cards ---------- */
 .guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-.flip { perspective: 1000px; height: 310px; cursor: pointer; }
+.flip { perspective: 1000px; height: 355px; cursor: pointer; }
 .flip:focus-visible { outline: 2px solid var(--gold-deep); outline-offset: 3px; border-radius: 8px; }
 .flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.8s var(--ease); transform-style: preserve-3d; }
 .flip:hover .flip-inner { transform: translateY(-4px) rotateX(3deg); }
@@ -284,6 +284,85 @@ canvas.road { display: block; width: 100%; height: 108px; }
 .btn.done { background: var(--green); border-color: var(--green); }
 .btn.done:hover { background: var(--green); color: #fff; }   /* keep the label readable on hover */
 .pledge .btn { white-space: nowrap; }
+
+.pledge-buttons { display: flex; flex-direction: column; gap: 8px; }
+.btn.small { padding: 8px 14px; font-size: 0.72rem; }
+.tipping { border-left: 2px solid var(--gold); }
+.tipping p { margin: 0 0 14px; }
+.cta-pledge { margin-top: 18px; }
+
+/* ---------- Maps (drawn as SVG by drawBaseMap in script.js) ---------- */
+.map { width: 100%; height: auto; display: block; background: var(--ivory); border-radius: 6px; }
+.map-hint { margin: 0 0 12px; }
+.map-escarpment { fill: var(--green-soft); }
+.map-escarpment-label { font-size: 10px; fill: var(--green); letter-spacing: 0.5px; }
+.map-road { stroke: #d9d9d4; stroke-width: 6; stroke-linecap: round; }
+.map-road.highway { stroke: #a9aeab; stroke-width: 11; }
+.map-label { font-size: 11px; fill: var(--muted); }
+.map-label.strong { font-weight: 700; fill: var(--ink); }
+.map-interchange { fill: #fff; stroke: var(--muted); stroke-width: 2; }
+.map-go { fill: var(--green); }
+
+/* Hot Spots pins: brick-red circles, bigger = more weight */
+.map-pin { cursor: pointer; }
+.map-pin circle { fill: var(--brick); fill-opacity: 0.85; stroke: #fff; stroke-width: 2; transition: fill-opacity 0.3s; }
+.map-pin text { fill: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+.map-pin:hover circle, .map-pin:focus circle { fill-opacity: 1; stroke: var(--ink); }
+.map-pin:focus { outline: none; }
+
+/* Simulator map: roads coloured by their wait (script.js sets the colour with waitColour) */
+.sim-shape { stroke-width: 9; stroke-linecap: round; cursor: pointer; }
+.sim-shape.selected { stroke-width: 15; }
+circle.sim-shape { stroke-width: 4; }
+.sim-badge { cursor: pointer; }
+.sim-badge rect { stroke: #fff; stroke-width: 2; }
+.sim-badge text { fill: #fff; font-size: 11px; font-weight: 700; pointer-events: none; }
+.wait-scale { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 0.82rem; color: var(--muted); white-space: nowrap; }
+.wait-scale-bar {
+  flex: 0 1 220px; height: 8px; border-radius: 999px;
+  /* the same hues waitColour() uses: green (0 min) to red (10+ min) */
+  background: linear-gradient(to right, hsl(140, 55%, 42%), hsl(75, 55%, 42%), hsl(10, 55%, 42%));
+}
+
+/* ---------- Simulator: Milton scenario buttons (made by renderScenarios) ---------- */
+.scenario-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.scenario {
+  background: transparent; color: var(--ink);
+  border: 1px solid var(--line); border-radius: 999px;
+  padding: 9px 16px;
+  font: inherit; font-size: 0.85rem; font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s, color 0.3s, border-color 0.3s;
+}
+.scenario:hover { background: var(--ink); color: #fff; border-color: var(--ink); }
+.scenario-note:empty { display: none; }
+
+/* ---------- Simulator: "under the hood" equations ---------- */
+.math { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 14px; }
+.math summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.math-body { margin-top: 12px; }
+.math-title { font-weight: 600; margin: 16px 0 6px; }
+.eq { font-family: ui-monospace, Consolas, monospace; font-size: 0.82rem; background: var(--ivory); border-radius: 6px; padding: 8px 12px; margin: 0 0 6px; }
+.eq-row { margin: 2px 0; font-size: 0.92rem; }
+.vc-row { display: grid; grid-template-columns: 70px 1fr 44px; gap: 8px; align-items: center; margin: 8px 0; }
+.vc-name { font-size: 0.82rem; font-weight: 600; }
+.vc-track { position: relative; background: var(--green-soft); border-radius: 999px; height: 8px; }
+.vc-bar { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+.vc-bar.before { background: var(--brick); }
+.vc-bar.after { background: var(--green); }
+.vc-limit { position: absolute; top: -5px; bottom: -5px; left: 66.67%; border-left: 2px dashed var(--ink); } /* 1.0 on a 0 to 1.5 scale */
+.subline { margin: 0 0 10px; font-weight: 600; }
+
+/* ---------- Dose card pop-up ---------- */
+.dose-dialog { border: none; border-radius: 8px; padding: 22px; max-width: 640px; width: calc(100% - 32px); box-shadow: var(--lift); }
+.dose-dialog::backdrop { background: rgba(10, 13, 12, 0.6); }
+.dose-dialog h3 { margin: 0 0 12px; font-weight: 400; }
+.dose-canvas { width: 100%; height: auto; display: block; border-radius: 6px; }
+.dose-actions { display: flex; gap: 8px; margin-top: 14px; }
+a.btn { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+
+.link-btn { background: none; border: none; color: var(--muted); font: inherit; text-decoration: underline; cursor: pointer; margin-left: 8px; }
+.link-btn:hover { color: var(--brick); }
 
 .demo-note { border: 1px solid #e6dcc0; background: #faf6ea; border-radius: 6px; padding: 9px 14px; font-size: 0.85rem; margin: 0 0 18px; }
 
@@ -585,14 +664,14 @@ canvas.night-road {
   .compare td + td::before { content: attr(data-label); display: block; font-size: 0.62rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-top: 4px; }
   .wrap { padding-left: 18px; padding-right: 18px; }
   .tab { padding: 14px 10px; letter-spacing: 0.12em; }
-  .flip { height: 250px; }
+  .flip { height: 275px; }
   .cta-row .btn { flex: 1 1 100%; justify-content: center; }
   footer { letter-spacing: 0.14em; text-wrap: balance; }
   .view:not(#view-home) { padding-top: 36px; }
 }
 
 @media (max-width: 340px) {
-  .flip { height: 290px; }   /* a very narrow phone needs a taller card for the back text */
+  .flip { height: 320px; }   /* a very narrow phone needs a taller card for the back text */
 }
 
 /* ============ People who ask for less motion get none ============ */

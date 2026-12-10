@@ -9,9 +9,10 @@
    What the site does (seven pages):
    0. Home:      the landing page: big numbers, a phone preview, animated roads, a dashboard concept.
    1. Reports:   people post traffic problems ("grams") and add weight (+1 mg).
-   2. Hot Spots: the weight is added up per road.
-   3. Simulator: shows what happens when a few drivers change their trip.
-   4. Pledge:    people commit to one small change.
+   2. Hot Spots: the weight is added up per road, on charts and on a map of Milton.
+   3. Simulator: shows what happens when a few drivers change their trip,
+                 including the exact time the jam clears.
+   4. Pledge:    people commit to one small change and get a "dose" card.
    5. Facts:     flip cards that explain why small changes work (with sources).
    6. Why?:      the idea, how it differs from what exists, and its limits.
    Everything you post or pledge is saved in localStorage so it survives a refresh.
@@ -48,6 +49,8 @@ const ICONS = {
   train: '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
   arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  pill: '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
 };
 
 // Kinds of traffic problem a gram can be about
@@ -123,20 +126,75 @@ const SIM_ROADS = [
     capacity: 120,
     arrivals: [20, 25, 30, 40, 60, 90, 120, 170, 190, 110, 60, 40, 35, 30, 30, 30],
   },
+  {
+    name: "Main St by Milton GO",
+    note: "Drivers heading for the GO station parking lots before the morning trains, so the rush comes early.",
+    capacity: 260,
+    arrivals: [150, 200, 260, 300, 320, 310, 280, 240, 220, 200, 180, 170, 160, 150, 150, 140],
+  },
+  {
+    name: "Britannia Rd (a lane closed for construction)",
+    note: "With a lane closed for construction, the road can only pass about half as many cars as usual.",
+    capacity: 220,
+    arrivals: [120, 150, 180, 210, 240, 260, 270, 270, 260, 240, 210, 190, 170, 150, 140, 130],
+  },
+];
+// Which line on the map (MAP_ROADS below) each simulator road is drawn on, in the same order as SIM_ROADS
+const SIM_MAP_IDS = ["derry", "thompson", "school", "main", "britannia"];
+
+// One-click scenarios for the simulator. road = position in SIM_ROADS, the rest are slider values (%).
+const SCENARIOS = [
+  { label: "The 5% tipping point", icon: "scissors", road: 0, carpool: 0, active: 5, shift: 0,
+    note: "Just 5 in every 100 Derry Rd drivers walk, bike or take the bus instead." },
+  { label: "School bell rush", icon: "school", road: 2, carpool: 10, active: 20, shift: 0,
+    note: "At one high school, 1 in 5 families drop off a block away and walk, and 1 in 10 share the ride." },
+  { label: "Milton GO crunch", icon: "train", road: 3, carpool: 15, active: 10, shift: 0,
+    note: "Of the drivers heading to the GO station, 15% share a ride and 10% take the local bus or bike instead." },
+  { label: "Britannia lane closure", icon: "cone", road: 4, carpool: 10, active: 0, shift: 20,
+    note: "A lane is closed. 20% of drivers in the busiest times move their trip by 30 minutes, and 10% share a ride." },
 ];
 
 // Small changes people can pledge.
 // tripsPerWeek = rush-hour car trips one person takes out of the jam each week.
+// road = the simulator road (position in SIM_ROADS) used to estimate the effect on the dose card.
 const PLEDGES = [
-  { id: "carpool", icon: "users", title: "Share a ride twice a week", why: "Two people, one car. Do it twice a week and you take about 1 car trip a week off the road.", tripsPerWeek: 1 },
-  { id: "active", icon: "bike", title: "Walk, bike or bus twice a week", why: "Two days a week, your car trip leaves the road completely.", tripsPerWeek: 2 },
-  { id: "shift", icon: "clock", title: "Leave 30 minutes earlier or later", why: "Your 5 trips a week move out of the busiest half hour.", tripsPerWeek: 5 },
-  { id: "stride", icon: "footprints", title: "Get dropped off a block away and walk", why: "Your 5 drop-offs a week stay out of the line in front of the school.", tripsPerWeek: 5 },
+  { id: "carpool", icon: "users", title: "Share a ride twice a week", why: "Two people, one car. Do it twice a week and you take about 1 car trip a week off the road.", tripsPerWeek: 1, road: 0 },
+  { id: "active", icon: "bike", title: "Walk, bike or bus twice a week", why: "Two days a week, your car trip leaves the road completely.", tripsPerWeek: 2, road: 0 },
+  { id: "shift", icon: "clock", title: "Leave 30 minutes earlier or later", why: "Your 5 trips a week move out of the busiest half hour.", tripsPerWeek: 5, road: 0 },
+  { id: "stride", icon: "footprints", title: "Get dropped off a block away and walk", why: "Your 5 drop-offs a week stay out of the line in front of the school.", tripsPerWeek: 5, road: 2 },
 ];
 
 // Sample pledge counts so the page isn't empty (DEMO numbers)
 const SEED_PLEDGE_COUNTS = { carpool: 34, active: 52, shift: 21, stride: 46 };
-const PLEDGE_GOAL = 1000; // trips per week we are aiming for
+const TIPPING_SHARE = 5;  // the tipping point: 5% of morning car trips (see the "Just 5% fewer cars" fact)
+const SCHOOL_DAYS = 5;    // weekday mornings in a week
+
+// The map of Milton: a SCHEMATIC drawing (not to scale) on a 600 x 380 grid.
+// Each road is a straight line from one point to another: [x, y] with y going DOWN the page.
+const MAP_ROADS = [
+  { id: "hwy401",    name: "Highway 401",           from: [20, 40],   to: [580, 78],  highway: true },
+  { id: "steeles",   name: "Steeles Ave",           from: [20, 110],  to: [580, 110] },
+  { id: "main",      name: "Main St",               from: [60, 165],  to: [560, 165] },
+  { id: "derry",     name: "Derry Rd",              from: [20, 225],  to: [580, 225] },
+  { id: "lsl",       name: "Louis St. Laurent Ave", from: [90, 280],  to: [540, 280] },
+  { id: "britannia", name: "Britannia Rd",          from: [20, 340],  to: [580, 340] },
+  { id: "bronte",    name: "Bronte St",             from: [130, 110], to: [130, 360] },
+  { id: "ontario",   name: "Ontario St (Hwy 25)",   from: [250, 20],  to: [250, 360] },
+  { id: "thompson",  name: "Thompson Rd",           from: [370, 110], to: [370, 360] },
+  { id: "jamessnow", name: "James Snow Pkwy",       from: [480, 71],  to: [480, 340], label: [486, 100] },
+];
+// Where to put the pin for each road in the ROADS list (the "School zone" pin stands for school streets in general)
+const MAP_PINS = {
+  "Derry Rd": [310, 225], "Thompson Rd": [370, 195], "Bronte St": [130, 195], "Main St": [190, 165],
+  "James Snow Pkwy": [480, 195], "Steeles Ave": [190, 110], "Britannia Rd": [210, 340],
+  "Louis St. Laurent Ave": [300, 280], "Ontario St (Hwy 25)": [250, 135], "Highway 401": [380, 63],
+  "School zone": [430, 305],
+};
+const MAP_SCHOOL = [442, 305];          // the school drop-off zone in the simulator map
+// Where the simulator map writes each road's wait ("6 min"), in the same order as SIM_ROADS
+const SIM_BADGES = [[310, 225], [370, 195], [398, 305], [190, 165], [420, 340]];
+const MAP_GO_STATION = [310, 165];      // Milton GO, on Main St
+const MAP_INTERCHANGES = [[250, 56], [480, 71]]; // where Hwy 25 and James Snow meet the 401
 
 // Fact cards: front = topic, back = explanation, source = where the fact comes from.
 // Cards with a source were checked against it. Cards without one are explanations of how traffic works.
@@ -146,12 +204,12 @@ const FACTS = [
   { icon: "gauge", title: "The fourth-power rule", back: "A standard planning formula says the extra delay grows with the fourth power of how full a road is. In that formula, on a road at capacity, 5 percent fewer cars means about 19 percent less extra delay.", source: "Bureau of Public Roads (BPR) formula, Highway Capacity Manual" },
   { icon: "sun", title: "School holidays prove it", back: "On a 3 km stretch of Grange Road in Adelaide, the typical morning trip took 10 min 33 s in school term and 5 min 42 s in the first week of school holidays.", source: "RAA (South Australia), 2023 study" },
   { icon: "road", title: "Why not just add lanes?", back: "A 2011 study of US cities found that driving rises in proportion to new interstate highway lanes, so building more highway is unlikely to relieve congestion.", source: "Duranton & Turner, American Economic Review (2011)" },
-  { icon: "cone", title: "Widening takes years", back: "Halton Region started widening Britannia Rd in Milton to six lanes in 2019. The first phase finished in February 2022 and the rest is still under construction. Its capital plan also lists widening Derry Rd from 4 to 6 lanes, with a target year of 2031.", source: "Halton Region, Britannia Road project page and capital plan" },
-  { icon: "ghost", title: "Phantom jams", back: "In a 2008 experiment, 22 cars drove around a 230 m circular track at about 30 km/h. A stop-and-go jam appeared with no bottleneck at all and moved backward through the traffic.", source: "Sugiyama et al., New Journal of Physics (2008)" },
+  { icon: "cone", title: "Widening takes years", back: "Halton Region started widening Britannia Rd in Milton from two to six lanes in September 2019. The first phase alone, from Tremaine Rd to Regional Rd 25, took until February 2022. Halton's capital plan also lists widening Derry Rd from 4 to 6 lanes, from Tremaine Rd to Hwy 407, with a target year of 2031.", source: "Halton Region, as reported by Insauga (Oct 2022); Halton Region transportation capital plan, project 6804" },
+  { icon: "ghost", title: "Phantom jams", back: "In a 2008 experiment, 22 cars drove around a circular road 230 m long. A stop-and-go jam appeared with no bottleneck at all and moved backward through the traffic.", source: "Sugiyama et al., New Journal of Physics (2008)" },
   { icon: "clock", title: "The 30-minute trick", back: "In a Dutch experiment, 340 regular drivers were offered about 3 to 7 euros a day to stay out of the morning rush hour. Their rush-hour driving fell by roughly half, mostly by leaving just before or after the peak.", source: "Spitsmijden experiment, Vrije Universiteit Amsterdam" },
-  { icon: "school", title: "The school run", back: "Metrolinx estimates that 20 percent of morning traffic in the Toronto region is connected to getting students to school.", source: "Metrolinx" },
-  { icon: "signpost", title: "Drop-off zones", back: "The Town of Milton says drop-off zones at select schools are meant to improve safety and reduce congestion, and the Halton District School Board suggests \"Walk a Block\" drop-offs.", source: "Town of Milton, School traffic safety page" },
-  { icon: "footprints", title: "Do kids walk to school?", back: "In 2019, 38% of Halton kids aged 3 to 17 said they walked, biked or used another active way to get to school at least once in the past week.", source: "Halton Region, Active transportation among children and youth" },
+  { icon: "school", title: "The school run", back: "In 2019, the most common way Halton kids aged 3 to 17 got to school was by car, truck or van. And school trips all land in the same half hour before the bell.", source: "Halton Region, Active transportation among children and youth (2024 report)" },
+  { icon: "signpost", title: "Walk the last block", back: "The Halton District School Board tells families that even leaving the car a block or two from school and walking the rest of the way helps. That is one car fewer in the drop-off line.", source: "Halton District School Board, Walk & Wheel to School page" },
+  { icon: "footprints", title: "Do kids walk to school?", back: "In 2019, 38% of Halton kids aged 3 to 17 walked, biked or used another active way to get to school at least once in the past week, compared with 32% across Ontario.", source: "Halton Region, Active transportation among children and youth (2024 report)" },
   { icon: "users", title: "Carpool math", back: "Two people sharing one car removes a whole car. If 1 in 10 drivers paired up, 1 in 20 cars would disappear." },
   { icon: "trendingUp", title: "Milton keeps growing", back: "Milton had 132,979 people in the 2021 census, up 20.7% from 110,128 in 2016. New houses get built much faster than new roads.", source: "Statistics Canada 2021 census, as reported by Halton Region" },
   { icon: "train", title: "GO train and local bus", back: "Metrolinx describes the Milton GO line as weekday rush-hour service. Milton Transit has run seven days a week since September 7, 2025, when Sunday service started.", source: "Metrolinx; Town of Milton news release" },
@@ -341,6 +399,28 @@ function biggest(numbers) {
   let max = 1;
   numbers.forEach((n) => { if (n > max) max = n; });
   return max;
+}
+
+// Make an SVG shape (line, circle, text...) with attributes, and add it to a parent.
+// e.g. svgEl("circle", { cx: 10, cy: 10, r: 5 }, map)
+function svgEl(tag, attrs, parent) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const name in attrs) node.setAttribute(name, attrs[name]);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+// Turn "minutes since midnight" into a clock time: 516 -> "8:36"
+function clockTime(totalMinutes) {
+  const rounded = Math.round(totalMinutes);
+  const hours = Math.floor(rounded / 60);
+  const minutes = rounded % 60;
+  return hours + ":" + String(minutes).padStart(2, "0"); // padStart turns "5" into "05"
+}
+
+// Show a number with commas: 4320 -> "4,320"
+function withCommas(n) {
+  return Math.round(n).toLocaleString("en-CA");
 }
 
 
@@ -536,6 +616,87 @@ function renderChart(containerId, rows, icons) {
 function renderSpots() {
   renderChart("road-chart", weightBy("road"));
   renderChart("cat-chart", weightBy("category"), CATEGORY_ICONS);
+  renderSpotsMap();
+}
+
+// Draw the plain Milton map (roads, names, the 401 interchanges, the GO station) into an <svg>.
+// Both maps (Hot Spots and Simulator) start from this, then add their own layer on top.
+// Returns an object { roadId: line } so the simulator can recolour its roads.
+function drawBaseMap(svg) {
+  svg.innerHTML = "";
+  svg.setAttribute("viewBox", "0 0 600 380");
+
+  // The Niagara Escarpment runs along the west side of town
+  svgEl("rect", { x: 0, y: 0, width: 34, height: 380, class: "map-escarpment" }, svg);
+  const escarpment = svgEl("text", { x: 22, y: 334, class: "map-escarpment-label", transform: "rotate(-90 22 334)" }, svg);
+  escarpment.textContent = "Niagara Escarpment";
+
+  const lines = {};
+  MAP_ROADS.forEach((road) => {
+    lines[road.id] = svgEl("line", {
+      x1: road.from[0], y1: road.from[1], x2: road.to[0], y2: road.to[1],
+      class: road.highway ? "map-road highway" : "map-road",
+    }, svg);
+  });
+
+  // Road names: horizontal roads get their name at the left end, vertical roads near the top
+  // (a road can give its own label position if those spots are crowded)
+  MAP_ROADS.forEach((road) => {
+    const vertical = road.from[0] === road.to[0];
+    let x = vertical ? road.from[0] + 6 : road.from[0] + 18;
+    let y = vertical ? road.from[1] + 14 : road.from[1] - 7;
+    if (road.label) { x = road.label[0]; y = road.label[1]; }
+    const label = svgEl("text", { x: x, y: y, class: "map-label" }, svg);
+    label.textContent = road.name;
+  });
+
+  MAP_INTERCHANGES.forEach((point) => {
+    svgEl("circle", { cx: point[0], cy: point[1], r: 6, class: "map-interchange" }, svg);
+  });
+
+  svgEl("rect", { x: MAP_GO_STATION[0] - 7, y: MAP_GO_STATION[1] - 7, width: 14, height: 14, rx: 3, class: "map-go" }, svg);
+  const go = svgEl("text", { x: MAP_GO_STATION[0], y: MAP_GO_STATION[1] + 22, class: "map-label strong", "text-anchor": "middle" }, svg);
+  go.textContent = "Milton GO";
+
+  return lines;
+}
+
+// Hot Spots map: one pin per road. The more weight (+1 mg) a road has, the bigger its pin.
+function renderSpotsMap() {
+  const svg = document.getElementById("spots-map");
+  drawBaseMap(svg);
+
+  const rows = weightBy("road");
+  const offMap = []; // roads with no place on the map, like "Somewhere else"
+
+  rows.forEach((r) => {
+    const point = MAP_PINS[r.label];
+    if (!point) {
+      offMap.push(r.label + " (" + r.value + " mg)");
+      return;
+    }
+    // Square root, so a pin with 4 times the weight is 2 times as wide (its AREA grows with the weight)
+    const radius = 7 + Math.sqrt(r.value) * 2.2;
+
+    const pin = svgEl("g", { class: "map-pin", tabindex: 0, role: "button" }, svg);
+    svgEl("circle", { cx: point[0], cy: point[1], r: radius }, pin);
+    const number = svgEl("text", { x: point[0], y: point[1] + 4, "text-anchor": "middle" }, pin);
+    number.textContent = r.value;
+    const tip = svgEl("title", {}, pin); // the tooltip when you hover
+    tip.textContent = r.label + ": " + r.value + " mg. Click to see the reports.";
+
+    // Clicking a pin jumps to the Reports page, searching for that road
+    const openReports = () => {
+      document.getElementById("search").value = r.label;
+      document.getElementById("filter-category").value = "";
+      renderFeed();
+      showView("feed");
+    };
+    pin.addEventListener("click", openReports);
+    pin.addEventListener("keydown", (event) => { if (event.key === "Enter") openReports(); });
+  });
+
+  setText("spots-offmap", offMap.length ? "Not on the map: " + offMap.join(", ") + "." : "");
 }
 
 // Redraw everything that depends on the grams
@@ -550,11 +711,7 @@ function renderReports() {
 
 // Turn a slot number into a clock time: slot 0 is "6:00", slot 1 is "6:15", ...
 function slotTime(slot) {
-  const totalMinutes = START_HOUR * 60 + slot * SLOT_MINUTES;
-  const hours = Math.floor(totalMinutes / 60);
-  let minutes = totalMinutes % 60;
-  if (minutes < 10) minutes = "0" + minutes; // so 6:5 is written as 6:05
-  return hours + ":" + minutes;
+  return clockTime(START_HOUR * 60 + slot * SLOT_MINUTES);
 }
 
 // THE MODEL. Go through the morning one 15-minute slot at a time.
@@ -606,8 +763,9 @@ function applyChanges(road, carpool, active, shift) {
 // for the jam to disappear completely. We simply try 0%, 1%, 2% ... until no line is left.
 function tippingPoint(road) {
   for (let percent = 0; percent <= 100; percent++) {
-    const queues = simulate(applyChanges(road, 0, percent, 0), road.capacity);
-    if (jamEnd(queues) === "no jam") return percent;
+    const arrivals = applyChanges(road, 0, percent, 0);
+    const queues = simulate(arrivals, road.capacity);
+    if (jamClearMinute(queues, arrivals, road.capacity) === null) return percent; // null means "no jam"
   }
   return 100;
 }
@@ -635,46 +793,83 @@ function longestWait(queues, capacity) {
   return worst / capacity * SLOT_MINUTES;
 }
 
-// The time when the line is finally empty, or "no jam" if there never was one
-function jamEnd(queues) {
+// The exact minute the line is finally empty (minutes since midnight).
+// Returns null if there was never a jam, and Infinity if it is still jammed at the end of the morning.
+function jamClearMinute(queues, arrivals, capacity) {
   let lastJammedSlot = -1;
   queues.forEach((q, i) => { if (q >= 1) lastJammedSlot = i; }); // less than one whole car is not a line
-  if (lastJammedSlot === -1) return "no jam";
-  // A slot's line is counted at the END of that slot, so the line is still there when the next
-  // slot starts. It is certainly gone by the end of the slot after that: two slots later.
-  return slotTime(lastJammedSlot + 2);
+  if (lastJammedSlot === -1) return null;
+  if (lastJammedSlot === queues.length - 1) return Infinity;
+
+  // At the end of the last jammed slot, `left` cars are still waiting.
+  // In the next slot the road passes `capacity` cars but only `arrivals` new ones come,
+  // so the line shrinks by (capacity - arrivals) cars every 15 minutes.
+  // Example: 140 cars left, shrinking by 150 per 15 minutes -> empty after 140 / 150 of the slot = 14 minutes.
+  const nextSlot = lastJammedSlot + 1;
+  const left = queues[lastJammedSlot];
+  const shrinkPerSlot = capacity - arrivals[nextSlot];
+  let fraction = left / shrinkPerSlot;
+  if (fraction > 1) fraction = 1; // a leftover of under one car can make this a tiny bit over 1
+  const slotStart = START_HOUR * 60 + nextSlot * SLOT_MINUTES;
+  return slotStart + fraction * SLOT_MINUTES;
+}
+
+// Show a jam-clear minute as text, e.g. "8:36 AM"
+function clearText(minute) {
+  if (minute === null) return "no jam";
+  if (minute === Infinity) return "after 10:00 AM";
+  return clockTime(minute) + " AM";
+}
+
+// The busiest 15 minutes of the morning (the slot with the most cars arriving)
+function peakSlot(arrivals) {
+  let peak = 0;
+  arrivals.forEach((cars, i) => { if (cars > arrivals[peak]) peak = i; });
+  return peak;
+}
+
+// Read the three sliders. Returns { carpool, active, shift } as numbers (percent).
+function readSliders() {
+  return {
+    carpool: Number(document.getElementById("slider-carpool").value),
+    active: Number(document.getElementById("slider-active").value),
+    shift: Number(document.getElementById("slider-shift").value),
+  };
 }
 
 // Read the sliders, run the model twice (today vs. with changes), and show the results
 function renderSim() {
   const road = SIM_ROADS[Number(document.getElementById("sim-road").value)];
-  const carpool = Number(document.getElementById("slider-carpool").value);
-  const active = Number(document.getElementById("slider-active").value);
-  const shift = Number(document.getElementById("slider-shift").value);
+  const s = readSliders();
 
   setText("sim-road-note", road.note + " It can let about " + road.capacity + " cars through every 15 minutes.");
-  setText("value-carpool", carpool + "%");
-  setText("value-active", active + "%");
-  setText("value-shift", shift + "%");
+  setText("value-carpool", s.carpool + "%");
+  setText("value-active", s.active + "%");
+  setText("value-shift", s.shift + "%");
 
   // Run the model: once for today, once with the small changes
-  const newArrivals = applyChanges(road, carpool, active, shift);
+  const newArrivals = applyChanges(road, s.carpool, s.active, s.shift);
   queuesBefore = simulate(road.arrivals, road.capacity);
   queuesAfter = simulate(newArrivals, road.capacity);
 
   // The three result boxes
   const hoursBefore = hoursLost(queuesBefore);
   const hoursAfter = hoursLost(queuesAfter);
+  const clearBefore = jamClearMinute(queuesBefore, road.arrivals, road.capacity);
+  const clearAfter = jamClearMinute(queuesAfter, newArrivals, road.capacity);
   setText("hours-before", Math.round(hoursBefore) + " h");
   setText("hours-after", Math.round(hoursAfter) + " h");
   setText("wait-before", Math.round(longestWait(queuesBefore, road.capacity)) + " min");
   setText("wait-after", Math.round(longestWait(queuesAfter, road.capacity)) + " min");
-  setText("end-before", jamEnd(queuesBefore));
-  setText("end-after", jamEnd(queuesAfter));
+  setText("end-before", clearText(clearBefore));
+  setText("end-after", clearText(clearAfter));
 
+  // The big headline: WHEN the jam clears
+  const noChange = s.carpool === 0 && s.active === 0 && s.shift === 0;
   const oldHeadline = document.getElementById("sim-headline").textContent;
+  setText("sim-headline", clearHeadline(clearBefore, clearAfter, noChange));
 
-  // The headline: how many cars left the road vs. how much waiting disappeared
+  // The line under it: how many cars left the road vs. how much waiting disappeared
   const carsBefore = addUp(road.arrivals);
   const carsAfter = addUp(newArrivals);
   const carsCut = Math.round((carsBefore - carsAfter) / carsBefore * 100);
@@ -685,16 +880,16 @@ function renderSim() {
   // If some line is left, never claim a full 100%: cap it at 99%.
   if (waitCut > 99) waitCut = 99;
   let result = waitCut + "% less time stuck in traffic.";
-  if (jamEnd(queuesAfter) === "no jam" && hoursBefore > 0) result = "the jam disappears.";
+  if (clearAfter === null && hoursBefore > 0) result = "the jam disappears.";
 
-  if (carpool === 0 && active === 0 && shift === 0) {
-    setText("sim-headline", "Move a slider to see what a small change does.");
-  } else if (carpool === 0 && active === 0) {
+  if (noChange) {
+    setText("sim-subline", "Move a slider or pick a Milton scenario to see what a small change does.");
+  } else if (s.carpool === 0 && s.active === 0) {
     // Only the "shift" slider is used: same number of cars, just spread out over the morning
-    setText("sim-headline", "Same number of cars, just spread out: " + result);
+    setText("sim-subline", "Same number of cars, just spread out: " + result);
   } else {
     const fewerCars = carsCut === 0 ? "Barely any fewer cars" : "Only " + carsCut + "% fewer cars";
-    setText("sim-headline", fewerCars + ", but " + result);
+    setText("sim-subline", fewerCars + ", but " + result);
   }
 
   // The key insight: only a small share of the cars is "extra"
@@ -712,8 +907,147 @@ function renderSim() {
     replay(document.getElementById("sim-headline"), "bump");
   }
 
+  renderMath(road, newArrivals);
+  renderSimMap();
   renderSimChart();
   renderLanes();
+}
+
+// The headline sentence, e.g. "The jam clears at 8:36 AM instead of 9:29 AM: 53 minutes sooner..."
+function clearHeadline(before, after, noChange) {
+  if (before === null) return "This road has no jam this morning.";
+  if (noChange) return "Today the jam clears at " + clearText(before) + ".";
+  if (after === null) return "No jam at all, instead of a jam that lasts until " + clearText(before) + ".";
+  if (after === Infinity) return "Still jammed after 10:00 AM. Try a bigger change.";
+  if (before === Infinity) return "The jam clears at " + clearText(after) + " instead of lasting past 10:00 AM.";
+
+  const saved = Math.round(before) - Math.round(after);
+  return "The jam clears at " + clearText(after) + " instead of " + clearText(before) +
+         ": " + saved + " minutes sooner for everyone behind you.";
+}
+
+// "Under the hood": show the real numbers going into the formulas, for the busiest 15 minutes.
+function renderMath(road, newArrivals) {
+  const peak = peakSlot(road.arrivals);
+  const time = slotTime(peak);
+  const capacity = road.capacity;
+
+  // 1. The queue equation at the peak slot, today and with changes
+  const before = queueStep(queuesBefore, road.arrivals, capacity, peak);
+  const after = queueStep(queuesAfter, newArrivals, capacity, peak);
+  setText("math-time", time);
+  setText("math-queue-before", before);
+  setText("math-queue-after", after);
+
+  // 2. Volume-to-capacity ratio (V/C): cars wanting the road ÷ cars it can pass. Over 1.0 = a line forms.
+  const vcBefore = road.arrivals[peak] / capacity;
+  const vcAfter = newArrivals[peak] / capacity;
+  setText("vc-before", vcBefore.toFixed(2));
+  setText("vc-after", vcAfter.toFixed(2));
+  // The bars go from 0 to 1.5, so 1.0 (the limit) sits two-thirds of the way along
+  document.getElementById("vc-bar-before").style.width = Math.min(vcBefore / 1.5, 1) * 100 + "%";
+  document.getElementById("vc-bar-after").style.width = Math.min(vcAfter / 1.5, 1) * 100 + "%";
+
+  // How many 15-minute slots are over the limit, today and with changes
+  const overBefore = road.arrivals.filter((cars) => cars > capacity).length;
+  const overAfter = newArrivals.filter((cars) => cars > capacity).length;
+  setText("math-over", overBefore + " → " + overAfter);
+
+  // 3. The BPR formula: travel time = free-flow time × (1 + 0.15 × (V/C)^4)
+  setText("bpr-before", "× " + bpr(vcBefore).toFixed(2));
+  setText("bpr-after", "× " + bpr(vcAfter).toFixed(2));
+}
+
+// One line of the queue equation, as text: "140 + 540 − 450 = 230 cars"
+function queueStep(queues, arrivals, capacity, slot) {
+  let waiting = 0;
+  if (slot > 0) waiting = queues[slot - 1];
+  return Math.round(waiting) + " + " + Math.round(arrivals[slot]) + " − " + capacity +
+         " = " + Math.round(queues[slot]) + " cars";
+}
+
+// The Bureau of Public Roads (BPR) formula: how many times longer a trip takes when the road is this full
+function bpr(vc) {
+  return 1 + 0.15 * Math.pow(vc, 4);
+}
+
+// The colour for a wait: 0 minutes is green, 10 minutes or more is red, and in between it slides
+// through yellow and orange. In HSL colours, hue 140 is green and hue 10 is red.
+function waitColour(minutes) {
+  const share = Math.min(minutes / 10, 1); // 0 to 1
+  const hue = 140 - share * 130;
+  return "hsl(" + Math.round(hue) + ", 55%, 42%)";
+}
+
+// Simulator map: colour every simulator road by its longest wait WITH the current slider settings.
+// The selected road is drawn thicker. Click a coloured road to pick it.
+function renderSimMap() {
+  const svg = document.getElementById("sim-map");
+  const lines = drawBaseMap(svg);
+  const s = readSliders();
+  const selected = Number(document.getElementById("sim-road").value);
+
+  SIM_ROADS.forEach((road, i) => {
+    const queues = simulate(applyChanges(road, s.carpool, s.active, s.shift), road.capacity);
+    const wait = longestWait(queues, road.capacity);
+    const colour = waitColour(wait);
+
+    const mapId = SIM_MAP_IDS[i];
+    let shape;
+    if (mapId === "school") {
+      // The school zone isn't a whole road, so it's a dot
+      shape = svgEl("circle", { cx: MAP_SCHOOL[0], cy: MAP_SCHOOL[1], r: 13 }, svg);
+    } else {
+      // Draw a coloured copy of the road on top of the grey one
+      const base = lines[mapId];
+      shape = svgEl("line", {
+        x1: base.getAttribute("x1"), y1: base.getAttribute("y1"),
+        x2: base.getAttribute("x2"), y2: base.getAttribute("y2"),
+      }, svg);
+    }
+    shape.setAttribute("class", "sim-shape" + (i === selected ? " selected" : ""));
+    shape.style.stroke = colour;
+    if (mapId === "school") shape.style.fill = colour;
+
+    // A little badge with the wait, e.g. "6 min"
+    const point = SIM_BADGES[i];
+    const badge = svgEl("g", { class: "sim-badge" }, svg);
+    svgEl("rect", { x: point[0] - 24, y: point[1] - 11, width: 48, height: 22, rx: 11, style: "fill:" + colour }, badge);
+    const text = svgEl("text", { x: point[0], y: point[1] + 4, "text-anchor": "middle" }, badge);
+    text.textContent = wait < 0.5 ? "clear" : Math.round(wait) + " min";
+
+    const pick = () => {
+      document.getElementById("sim-road").value = i;
+      setText("scenario-note", "");
+      renderSim();
+    };
+    [shape, badge].forEach((part) => {
+      const tip = svgEl("title", {}, part);
+      tip.textContent = road.name + ": longest wait " + Math.round(wait) + " min. Click to pick this road.";
+      part.addEventListener("click", pick);
+    });
+  });
+}
+
+// One-click Milton scenario: pick the road AND set the three sliders
+// (the "quick fix" buttons further down only set the sliders, on whatever road is picked)
+function applyScenario(scenario) {
+  document.getElementById("sim-road").value = scenario.road;
+  document.getElementById("slider-carpool").value = scenario.carpool;
+  document.getElementById("slider-active").value = scenario.active;
+  document.getElementById("slider-shift").value = scenario.shift;
+  setText("scenario-note", scenario.note);
+  renderSim();
+}
+
+function renderScenarios() {
+  const row = document.getElementById("scenario-row");
+  SCENARIOS.forEach((scenario) => {
+    const btn = iconText("button", "scenario", scenario.icon, scenario.label);
+    btn.type = "button";
+    btn.addEventListener("click", () => applyScenario(scenario));
+    row.appendChild(btn);
+  });
 }
 
 // Build the chart once: two bars (red = today, green = with changes) for every time slot.
@@ -826,6 +1160,7 @@ function applyPreset(button) {
   document.getElementById("slider-carpool").value = button.dataset.carpool;
   document.getElementById("slider-active").value = button.dataset.active;
   document.getElementById("slider-shift").value = button.dataset.shift;
+  setText("scenario-note", ""); // a Milton scenario's description no longer matches the sliders
   renderSim();
   // The answer sits further down the page, so scroll it into view (the sliders stay on screen)
   document.getElementById("sim-headline").scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
@@ -835,11 +1170,33 @@ function resetSliders() {
   document.getElementById("slider-carpool").value = 0;
   document.getElementById("slider-active").value = 0;
   document.getElementById("slider-shift").value = 0;
+  setText("scenario-note", "");
   renderSim();
 }
 
 
 // ---------- 9. Pledges ----------
+
+// The tipping point, in car trips per week: 5% of every morning car trip on the simulator roads.
+// (The simulator roads are our demo estimates, so this goal is a demo number too.)
+function tippingGoal() {
+  let tripsPerMorning = 0;
+  SIM_ROADS.forEach((road) => { tripsPerMorning += addUp(road.arrivals); });
+  return Math.round(tripsPerMorning * SCHOOL_DAYS * TIPPING_SHARE / 100);
+}
+
+// What 5% fewer cars does to Derry Rd, worked out by the simulator itself
+function tippingExample() {
+  const road = SIM_ROADS[0];
+  const before = simulate(road.arrivals, road.capacity);
+  const fewer = applyChanges(road, 0, TIPPING_SHARE, 0);
+  const after = simulate(fewer, road.capacity);
+  const minutesSooner = Math.round(jamClearMinute(before, road.arrivals, road.capacity)) -
+                        Math.round(jamClearMinute(after, fewer, road.capacity));
+  const waitCut = Math.round((hoursLost(before) - hoursLost(after)) / hoursLost(before) * 100);
+  return "In the simulator, " + TIPPING_SHARE + "% fewer cars on Derry Rd makes the jam clear " +
+         minutesSooner + " minutes sooner and cuts the time stuck in traffic by " + waitCut + "%.";
+}
 
 function renderPledges() {
   const list = document.getElementById("pledge-list");
@@ -860,38 +1217,153 @@ function renderPledges() {
       el("p", "muted", count + " pledged (sample) · " + count * p.tripsPerWeek + (count * p.tripsPerWeek === 1 ? " trip a week" : " trips a week"))
     );
 
+    const buttons = el("div", "pledge-buttons");
     const btn = el("button", "btn", "I pledge");
     if (myPledges.includes(p.id)) {
       btn.textContent = "";
       btn.append(icon("check"), " Pledged");
       btn.classList.add("done");
+
+      // Already pledged: let them open their dose card again
+      const cardBtn = iconText("button", "btn ghost small", "pill", "My dose card");
+      cardBtn.addEventListener("click", () => openDoseCard(p));
+      buttons.appendChild(cardBtn);
     }
     btn.addEventListener("click", () => togglePledge(p.id));
+    buttons.prepend(btn);
 
-    card.append(info, btn);
+    card.append(info, buttons);
     list.appendChild(card);
   });
 
-  // Progress bar towards the goal (never wider than 100%)
-  let percent = tripsSaved / PLEDGE_GOAL * 100;
+  // Progress bar towards the tipping point (never wider than 100%)
+  const goal = tippingGoal();
+  let percent = tripsSaved / goal * 100;
   if (percent > 100) percent = 100;
   document.getElementById("goal-fill").style.width = percent + "%";
   document.getElementById("goal-fill").dataset.width = percent + "%"; // so growBars() can replay it
-  setText("trips-saved", tripsSaved);
-  setText("goal-number", PLEDGE_GOAL);
+  setText("trips-saved", withCommas(tripsSaved));
+  setText("goal-number", withCommas(goal));
+  setText("goal-percent", Math.floor(percent) + "%");
+  setText("tipping-example", tippingExample());
 }
 
-// Make a pledge, or take it back
+// Make a pledge, or take it back. A new pledge opens its dose card.
 function togglePledge(id) {
+  const pledge = PLEDGES.find((p) => p.id === id);
   if (myPledges.includes(id)) {
     pledgeCounts[id] -= 1;
     myPledges = myPledges.filter((p) => p !== id);
   } else {
     pledgeCounts[id] += 1;
     myPledges.push(id);
+    openDoseCard(pledge);
   }
   save();
   renderPledges();
+}
+
+// How many hours of waiting ONE car trip fewer saves everyone else on a road.
+// We run the simulator twice: normal, and with one car fewer in the busiest 15 minutes.
+// That one car would have been in the line for every slot until the jam cleared,
+// so removing it shortens the line by 1 car in each of those slots.
+function hoursSavedPerTrip(road) {
+  const oneFewer = road.arrivals.slice();
+  oneFewer[peakSlot(road.arrivals)] -= 1;
+  return hoursLost(simulate(road.arrivals, road.capacity)) - hoursLost(simulate(oneFewer, road.capacity));
+}
+
+// Show the "Your morning dose" card for a pledge in a pop-up, ready to download
+function openDoseCard(pledge) {
+  const canvas = document.getElementById("dose-canvas");
+  drawDoseCard(canvas, pledge);
+  // toDataURL turns the drawing into a PNG image the download link can save
+  document.getElementById("dose-download").href = canvas.toDataURL("image/png");
+  document.getElementById("dose-dialog").showModal();
+}
+
+// Draw the card like a little prescription label, using the <canvas> drawing API
+function drawDoseCard(canvas, pledge) {
+  const road = SIM_ROADS[pledge.road];
+  const roadName = road.name.split(" (")[0]; // "Derry Rd (main road)" -> "Derry Rd"
+  const weeklyHours = pledge.tripsPerWeek * hoursSavedPerTrip(road);
+
+  const ctx = canvas.getContext("2d");
+  const W = 600, H = 360;            // we draw on a 600 x 360 grid...
+  canvas.width = W * 2;              // ...but the image is twice as big, so it looks sharp
+  canvas.height = H * 2;
+  ctx.scale(2, 2);
+  const font = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
+  // Paper and border
+  ctx.fillStyle = "#faf7f0";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#b8482a";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(8, 8, W - 16, H - 16);
+
+  // Green band across the top with the logo
+  ctx.fillStyle = "#1f3a32";
+  ctx.fillRect(8, 8, W - 16, 64);
+  ctx.fillStyle = "#b8482a";
+  ctx.beginPath();
+  ctx.arc(44, 40, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "white";
+  ctx.textAlign = "center";
+  ctx.font = "800 16px " + font;
+  ctx.fillText("mg", 44, 46);
+  ctx.textAlign = "left";
+  ctx.font = "700 22px " + font;
+  ctx.fillText("Miligram", 76, 38);
+  ctx.font = "13px " + font;
+  ctx.fillText("Milton traffic, fixed in small doses", 76, 58);
+  ctx.textAlign = "right";
+  ctx.font = "italic 700 34px Georgia, serif";
+  ctx.fillText("Rx", W - 28, 52);
+
+  // The label rows
+  ctx.textAlign = "left";
+  let y = 104;
+  const row = (label, value, size) => {
+    ctx.fillStyle = "#6b746f";
+    ctx.font = "700 11px " + font;
+    ctx.fillText(label.toUpperCase(), 28, y);
+    ctx.fillStyle = "#1f2623";
+    ctx.font = (size || 15) + "px " + font;
+    const lineHeight = (size || 15) + 6;
+    y = wrapText(ctx, value, 128, y, W - 156, lineHeight) + lineHeight + 10; // move below the last line
+  };
+  row("Patient", "A Milton commuter");
+  row("Dose", pledge.title, 20);
+  row("Where", roadName + ", weekday mornings");
+  row("How often", pledge.tripsPerWeek + (pledge.tripsPerWeek === 1 ? " car trip" : " car trips") + " a week out of the rush");
+  row("Effect", "Takes about " + weeklyHours.toFixed(1) + " hours of waiting off other " + roadName + " drivers every week");
+
+  // Small print at the bottom
+  ctx.fillStyle = "#6b746f";
+  ctx.font = "11px " + font;
+  ctx.fillText("Refills: every week.  Filled " + new Date().toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" }) + ".", 28, H - 40);
+  ctx.fillText("Effect estimated with the Miligram simulator, using our demo traffic numbers.", 28, H - 24);
+}
+
+// Write text on the canvas, wrapping onto new lines when it gets wider than maxWidth.
+// Returns the y position of the last line.
+function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+  const words = text.split(" ");
+  let line = "";
+  words.forEach((word) => {
+    const test = line ? line + " " + word : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      ctx.fillText(line, x, y);
+      line = word;
+      y += lineHeight;
+    } else {
+      line = test;
+    }
+  });
+  ctx.fillText(line, x, y);
+  return y;
 }
 
 
@@ -950,12 +1422,13 @@ function countTo(node, target, suffix) {
     return;
   }
 
-  const start = performance.now();
+  let start = null;  // set on the first animation frame, so it uses the same clock as "now" below
   const duration = Math.min(1100, 300 + Math.abs(target - from) * 8); // big jumps take a bit longer
 
   function step(now) {
     if (node.tween !== myTween) return;
-    const t = Math.min(1, (now - start) / duration);  // goes from 0 to 1 over the duration
+    if (start === null) start = now;
+    const t = Math.max(0, Math.min(1, (now - start) / duration));  // goes from 0 to 1 over the duration (never below 0)
     const eased = 1 - Math.pow(1 - t, 3);             // fast at first, slow at the end
     node.textContent = Math.round(from + (target - from) * eased) + end;
     if (t < 1) requestAnimationFrame(step);
@@ -1808,18 +2281,24 @@ function init() {
   document.getElementById("sort").addEventListener("change", renderFeed);
   document.getElementById("cta-sim").addEventListener("click", () => showView("sim"));
 
-  // Simulator
+  // Simulator. Moving a slider by hand clears the scenario description, because it no longer matches.
+  const changedByHand = () => { setText("scenario-note", ""); renderSim(); };
   document.getElementById("time-slider").max = SIM_ROADS[0].arrivals.length - 1; // last slot
-  document.getElementById("sim-road").addEventListener("change", renderSim);
-  document.getElementById("slider-carpool").addEventListener("input", renderSim);
-  document.getElementById("slider-active").addEventListener("input", renderSim);
-  document.getElementById("slider-shift").addEventListener("input", renderSim);
+  document.getElementById("sim-road").addEventListener("change", changedByHand);
+  document.getElementById("slider-carpool").addEventListener("input", changedByHand);
+  document.getElementById("slider-active").addEventListener("input", changedByHand);
+  document.getElementById("slider-shift").addEventListener("input", changedByHand);
   document.getElementById("sim-reset").addEventListener("click", resetSliders);
   document.querySelectorAll(".preset").forEach((button) =>
     button.addEventListener("click", () => applyPreset(button))
   );
   document.getElementById("time-slider").addEventListener("input", renderLanes);
   document.getElementById("play-btn").addEventListener("click", togglePlay);
+  document.getElementById("cta-pledge").addEventListener("click", () => showView("pledge"));
+  renderScenarios();
+
+  // Dose card pop-up
+  document.getElementById("dose-close").addEventListener("click", () => document.getElementById("dose-dialog").close());
 
   // Tabs, and every button or card that says data-goto="somewhere" (the Home page has many)
   document.querySelectorAll(".tab").forEach((tab) =>
