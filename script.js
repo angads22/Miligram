@@ -6,12 +6,14 @@
    that push a road over its limit. So small changes by a few
    people can fix it.
 
-   What the site does:
+   What the site does (six pages):
    1. Reports:   people post traffic problems ("grams") and add weight (+1 mg).
    2. Hot Spots: the weight is added up per road.
    3. Simulator: shows what happens when a few drivers change their trip.
    4. Pledge:    people commit to one small change.
-   5. Everything is saved in localStorage so it survives a refresh.
+   5. Facts:     flip cards that explain why small changes work (with sources).
+   6. Why?:      the idea, how it differs from what exists, and its limits.
+   Everything you post or pledge is saved in localStorage so it survives a refresh.
    ========================================================= */
 
 // ---------- 1. Constant data ----------
@@ -125,6 +127,7 @@ const HEAVY_THRESHOLD = 25; // grams this heavy get a red border
 // Simulator settings
 const SLOT_MINUTES = 15;   // each time slot is 15 minutes long
 const START_HOUR = 6;      // the morning starts at 6:00
+const SHIFT_SLOTS = 2;     // a 30-minute shift is 2 slots of 15 minutes
 const CARS_PER_EMOJI = 10; // in the animation, one 🚗 stands for 10 cars
 const PLAY_SPEED = 700;    // milliseconds between steps of the animation
 
@@ -144,9 +147,21 @@ let playTimer = null;   // the timer while the animation is playing
 // ---------- 3. Saving & loading ----------
 
 // Load grams from localStorage, or use the seed data the first time.
+// Read one saved item. If it is missing, damaged, or the browser blocks storage,
+// give back the fallback instead of crashing, so the page always loads.
+function readSaved(key, fallback) {
+  try {
+    const text = localStorage.getItem(key);
+    if (text === null) return fallback;
+    return JSON.parse(text);
+  } catch (error) {
+    return fallback;
+  }
+}
+
 function loadGrams() {
-  const saved = localStorage.getItem(GRAMS_KEY);
-  if (saved) return JSON.parse(saved);
+  const saved = readSaved(GRAMS_KEY, null);
+  if (Array.isArray(saved)) return saved;
 
   // First visit: copy the seed grams, giving each an id and a fake "posted" time
   const firstGrams = [];
@@ -166,26 +181,32 @@ function loadGrams() {
 
 // Load pledge counts, or copy the seed counts the first time.
 function loadPledgeCounts() {
-  const saved = localStorage.getItem(PLEDGE_COUNTS_KEY);
-  if (saved) return JSON.parse(saved);
-
+  // Start from the sample counts, then use any saved number we can trust
   const counts = {};
-  PLEDGES.forEach((p) => { counts[p.id] = SEED_PLEDGE_COUNTS[p.id]; });
+  const saved = readSaved(PLEDGE_COUNTS_KEY, {});
+  PLEDGES.forEach((p) => {
+    counts[p.id] = SEED_PLEDGE_COUNTS[p.id];
+    if (saved && typeof saved[p.id] === "number") counts[p.id] = saved[p.id];
+  });
   return counts;
 }
 
 // Load a saved list (used for my votes and my pledges). Empty list if nothing is saved.
 function loadList(key) {
-  const saved = localStorage.getItem(key);
-  if (saved) return JSON.parse(saved);
+  const saved = readSaved(key, []);
+  if (Array.isArray(saved)) return saved;
   return [];
 }
 
 function save() {
-  localStorage.setItem(GRAMS_KEY, JSON.stringify(grams));
-  localStorage.setItem(VOTES_KEY, JSON.stringify(myVotes));
-  localStorage.setItem(PLEDGE_COUNTS_KEY, JSON.stringify(pledgeCounts));
-  localStorage.setItem(MY_PLEDGES_KEY, JSON.stringify(myPledges));
+  try {
+    localStorage.setItem(GRAMS_KEY, JSON.stringify(grams));
+    localStorage.setItem(VOTES_KEY, JSON.stringify(myVotes));
+    localStorage.setItem(PLEDGE_COUNTS_KEY, JSON.stringify(pledgeCounts));
+    localStorage.setItem(MY_PLEDGES_KEY, JSON.stringify(myPledges));
+  } catch (error) {
+    // Storage is blocked or full. The site still works, it just won't remember after a refresh.
+  }
 }
 
 
@@ -335,7 +356,12 @@ function handleSubmit(event) {
 
   const textBox = document.getElementById("gram-text");
   const text = textBox.value.trim();
-  if (!text) return;
+  if (!text) {
+    alert("Write a short report first."); // the box only had spaces
+    textBox.value = "";
+    textBox.focus();
+    return;
+  }
 
   const newGram = {
     id: "g-" + Date.now(),
@@ -352,7 +378,9 @@ function handleSubmit(event) {
 
   textBox.value = "";
   updateCharCount();
-  document.getElementById("sort").value = "new"; // show it right away
+  document.getElementById("sort").value = "new";   // show it right away:
+  document.getElementById("search").value = "";    // newest first,
+  document.getElementById("filter-category").value = ""; // with no search or filter hiding it
   renderReports();
 }
 
@@ -420,8 +448,9 @@ function renderReports() {
 function slotTime(slot) {
   const totalMinutes = START_HOUR * 60 + slot * SLOT_MINUTES;
   const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
-  return hours + ":" + String(minutes).padStart(2, "0"); // padStart turns "0" into "00"
+  let minutes = totalMinutes % 60;
+  if (minutes < 10) minutes = "0" + minutes; // so 6:5 is written as 6:05
+  return hours + ":" + minutes;
 }
 
 // THE MODEL. Go through the morning one 15-minute slot at a time.
@@ -444,21 +473,25 @@ function applyChanges(road, carpool, active, shift) {
   // Step 1: take cars off the road
   const fewerCars = [];
   road.arrivals.forEach((cars) => {
-    cars = cars - cars * (active / 100);      // these people aren't driving at all
-    cars = cars - cars * (carpool / 100) / 2; // two people share one car, so half of these cars vanish
+    const walkers = cars * (active / 100);     // these drivers walk, bike or bus instead
+    cars = cars - walkers;                     // so their cars leave the road completely
+    const carpoolers = cars * (carpool / 100); // these drivers share rides
+    cars = cars - carpoolers / 2;              // two people per car, so half of those cars vanish
     fewerCars.push(cars);
   });
 
-  // Step 2: in every slot that is over the limit, some drivers move their trip
-  // 30 minutes (2 slots) away. Half go earlier and half go later.
+  // Step 2: in every slot that is over the limit TODAY, some drivers move their trip
+  // 30 minutes away (SHIFT_SLOTS slots). Half go earlier and half go later.
+  // (Some may land in another busy slot, which is why shifting helps less than removing cars.)
+  // We skip the first and last 2 slots so there is always a slot to move to.
   const result = fewerCars.slice(); // slice() makes a copy we can change
-  for (let i = 2; i < fewerCars.length - 2; i++) {
+  for (let i = SHIFT_SLOTS; i < fewerCars.length - SHIFT_SLOTS; i++) {
     const tooBusy = road.arrivals[i] > road.capacity;
     if (tooBusy) {
       const movers = fewerCars[i] * (shift / 100);
       result[i] -= movers;
-      result[i - 2] += movers / 2;
-      result[i + 2] += movers / 2;
+      result[i - SHIFT_SLOTS] += movers / 2;
+      result[i + SHIFT_SLOTS] += movers / 2;
     }
   }
   return result;
@@ -490,9 +523,11 @@ function longestWait(queues, capacity) {
 // The time when the line is finally empty, or "no jam" if there never was one
 function jamEnd(queues) {
   let lastJammedSlot = -1;
-  queues.forEach((q, i) => { if (q > 0) lastJammedSlot = i; });
+  queues.forEach((q, i) => { if (q >= 1) lastJammedSlot = i; }); // less than one whole car is not a line
   if (lastJammedSlot === -1) return "no jam";
-  return slotTime(lastJammedSlot + 1);
+  // A slot's line is counted at the END of that slot, so the line is still there when the next
+  // slot starts. It is certainly gone by the end of the slot after that: two slots later.
+  return slotTime(lastJammedSlot + 2);
 }
 
 // Read the sliders, run the model twice (today vs. with changes), and show the results
@@ -592,12 +627,17 @@ function renderLanes() {
 
 // Draw one road as a row of car emojis
 function drawLane(id, carsWaiting) {
-  const emojiCount = Math.ceil(carsWaiting / CARS_PER_EMOJI);
-  if (emojiCount === 0) {
+  const cars = Math.floor(carsWaiting); // whole cars only, so the number and the emojis agree
+  if (cars === 0) {
     setText(id, "✅ Traffic is flowing");
-  } else {
-    setText(id, "🚗".repeat(emojiCount) + " " + Math.round(carsWaiting) + " cars waiting");
+    return;
   }
+
+  let emojis = "";
+  for (let i = 0; i < Math.ceil(cars / CARS_PER_EMOJI); i++) {
+    emojis = emojis + "🚗"; // one 🚗 for every 10 cars
+  }
+  setText(id, emojis + " " + cars + " cars waiting");
 }
 
 // Play button: start at 6:00 and move the time slider forward one slot at a time
@@ -613,11 +653,12 @@ function togglePlay() {
   setText("play-btn", "⏹ Stop");
 
   playTimer = setInterval(() => {
-    if (slider.value === slider.max) {
-      stopPlay();
+    const slot = Number(slider.value); // slider values are text, so turn it into a number
+    if (slot >= Number(slider.max)) {
+      stopPlay(); // reached the last slot
       return;
     }
-    slider.value = Number(slider.value) + 1;
+    slider.value = slot + 1;
     renderLanes();
   }, PLAY_SPEED);
 }
@@ -716,7 +757,15 @@ function renderFacts() {
 
     const flip = el("div", "flip");
     flip.appendChild(inner);
+    flip.tabIndex = 0;                 // lets the Tab key reach the card
+    flip.setAttribute("role", "button"); // tells screen readers it can be pressed
     flip.addEventListener("click", () => flip.classList.toggle("flipped"));
+    flip.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault(); // stop the space bar from scrolling the page
+        flip.classList.toggle("flipped");
+      }
+    });
     grid.appendChild(flip);
   });
 }
@@ -728,7 +777,10 @@ function showView(name) {
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
   document.getElementById("view-" + name).classList.add("active");
-  document.querySelector('.tab[data-view="' + name + '"]').classList.add("active");
+  document.querySelectorAll(".tab").forEach((t) => {
+    if (t.dataset.view === name) t.classList.add("active");
+  });
+  if (name !== "sim") stopPlay(); // don't leave the animation running on another page
   window.scrollTo(0, 0);
 }
 
@@ -738,10 +790,14 @@ function showView(name) {
 // Wipe saved data and go back to the sample data
 function resetDemo() {
   if (!confirm("Erase all reports, votes and pledges and go back to the demo data?")) return;
-  localStorage.removeItem(GRAMS_KEY);
-  localStorage.removeItem(VOTES_KEY);
-  localStorage.removeItem(PLEDGE_COUNTS_KEY);
-  localStorage.removeItem(MY_PLEDGES_KEY);
+  try {
+    localStorage.removeItem(GRAMS_KEY);
+    localStorage.removeItem(VOTES_KEY);
+    localStorage.removeItem(PLEDGE_COUNTS_KEY);
+    localStorage.removeItem(MY_PLEDGES_KEY);
+  } catch (error) {
+    // Storage is blocked: nothing was saved, so nothing needs wiping.
+  }
   grams = loadGrams();
   myVotes = [];
   pledgeCounts = loadPledgeCounts();

@@ -83,7 +83,7 @@ The judging sheet scores **four criteria, each out of 10**. This page says, for 
 2. Press **🚲 1 in 10 walk, bike or bus**. The headline reads: **"Only 10% fewer cars, but 86% less time stuck in traffic."**
    - Total hours lost: **355 h → 50 h**
    - Longest wait: **10 min → 2 min**
-   - Jam is gone by: **9:15 → 8:45**
+   - Jam is gone by: **9:30 → 9:00**
 3. Press **🤝 1 in 10 share a ride**: **"Only 5% fewer cars, but 52% less time stuck in traffic."** Say: "Two people in one car means one car fewer, so 1 in 10 sharing is 5% fewer cars."
 4. Press **Play the morning** and watch the two roads side by side.
 5. Switch the road to **School drop-off zone**. Say: "A school gate is the same idea. Almost everyone arrives in the same half hour."
@@ -96,7 +96,7 @@ queue = queue + arrivals[i] - capacity;
 if (queue < 0) queue = 0;
 ```
 
-Mention the worked example from `CODE-GUIDE.md`: at 8:00 on Derry, 540 cars arrive and 450 get through, so 90 more join a line of 140, making 230.
+Mention the worked example from `CODE-GUIDE.md`: in the 8:00 slot on Derry, 540 cars arrive and 450 get through, so 90 more join a line of 140, making 230. The line peaks at 300 and only clears in the 9:15 slot, so the jam outlasts the peak.
 
 ### Justify the approach (say this near the end)
 - "We used a simple queue model so every line can be explained."
