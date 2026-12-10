@@ -24,10 +24,10 @@ Reports, votes and pledges are saved in the browser's `localStorage`, so a refre
 - The simulator is a simplified model. What's real is *how a jam reacts* to small changes, not the exact percentages.
 - The map is a simple drawing of Milton's main roads, not to scale.
 - **Facts cards:** 13 of the 15 cards name a source, and the other two explain our own math and model. Checked on 10 Dec 2026:
-  - **Checked against the primary source:** the census numbers, Milton Transit's Sunday service, the Milton GO line, the Halton active-transportation report (38% walk or bike; car is the most common way to school), the Derry Rd 4-to-6-lane widening in Halton's capital plan (target 2031), the HDSB "leave the car a block or two away" advice, and the Sugiyama experiment (22 cars, 230 m).
+  - **Checked against the primary source:** the census numbers, Milton Transit's Sunday service, the Milton GO line, the Halton active-transportation report (38% walk or bike; car is the most common way to school), the Derry Rd 4-to-6-lane widening in Halton's capital plan (target 2031), the HDSB "leave the car a block or two away" advice, the Sugiyama experiment (22 cars, 230 m), the RAA Grange Road times (median city-bound trip on a 3 km stretch: 10 min 33 s in term one vs 5 min 42 s in the first week of the April holidays, RAA media release, 1 May 2023), the FHWA "5%" line (the Congestion Pricing Primer says removing "even as small as 5%" of vehicles lets a congested road flow much more efficiently; it is written about congestion pricing, so present it as "a small fraction of vehicles"), and the Spitsmijden headline result (340 frequent drivers on the A12 from Zoetermeer towards The Hague; the number driving in the morning peak was cut in half, SWOV summary of the 2007 project report).
   - **Checked against a news report:** the Britannia Rd dates (September 2019 start; first phase finished February 2022). They come from a Halton Region spokesperson quoted by Insauga (October 2022).
   - **Removed because we couldn't confirm them:** the earlier "Metrolinx: 20% of morning traffic is the school run" figure, and the Town of Milton drop-off-zone page, which is now offline.
-  - **Not re-checked this time because the pages wouldn't load:** the FHWA "5%" quote, the RAA Grange Road times and the Spitsmijden numbers. Open those once before presenting.
+  - **Not confirmed yet:** two details on the Spitsmijden card, the "about 3 to 7 euros a day" reward and "mostly by leaving just before or after the peak". Open the Spitsmijden project report once before presenting, and if you can't confirm them, trim the card to the halved-rush-hour result.
 
 ## Files
 | File | What it does |
@@ -46,6 +46,9 @@ The code is only HTML, CSS and JavaScript. There is no build step and nothing to
 
 You don't need to install or build anything. To run it on your own computer, open `index.html` in a browser.
 
+### Testing
+Before submitting, click through every page and check the numbers that count up on Home and Reports (they should only ever rise from 0 to their final value, never go negative), the simulator quick fixes and scenarios, posting a report (an empty post is blocked and HTML is shown as plain text), +1 mg (one vote per report), pledging and the dose card, flipping the Facts cards, and the Home and Why? pages at phone width. On 10 Dec 2026 we did this on the live site; every page worked. The count-up fix is in `countTo` in `script.js`: it now starts timing on the first animation frame and never lets progress go below 0.
+
 ### Hosting: GitHub Pages
 The site is plain static files with relative links (`style.css` and `script.js` sit next to `index.html`), so GitHub Pages serves it as-is.
 - Set up once: repo **Settings → Pages → Build and deployment → Source: Deploy from a branch**, then pick `main` and the folder **/ (root)**.
@@ -63,9 +66,9 @@ The site is plain static files with relative links (`style.css` and `script.js` 
 
 **Traffic science**
 - William Vickrey, "Congestion Theory and Transport Investment", American Economic Review (1969): the bottleneck/queue model our simulator uses.
-- US Federal Highway Administration, Congestion Pricing Primer: removing as little as 5% of vehicles.
+- US Federal Highway Administration, Congestion Pricing: A Primer (FHWA-HOP-08-039, 2008): removing as little as 5% of vehicles.
 - Bureau of Public Roads (BPR) volume-delay formula, in the Highway Capacity Manual.
-- RAA (South Australia), 2023: Grange Road school-term vs school-holiday trip times.
+- RAA (South Australia), "Morning commute times to blow out as school returns in SA" (1 May 2023): Grange Road school-term vs school-holiday trip times.
 - Duranton & Turner, American Economic Review (2011): more highway lanes, more driving.
 - Sugiyama et al., New Journal of Physics (2008): jams with no bottleneck.
-- Spitsmijden experiment, Vrije Universiteit Amsterdam: paying drivers to avoid the peak.
+- Spitsmijden experiment (Consortium Spitsmijden, 2007; summary at SWOV; Ben-Elia and Ettema, rewarding rush-hour avoidance): paying drivers to avoid the peak.
