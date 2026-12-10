@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Miligram — Milton traffic, fixed in small doses</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ccircle cx=%2750%27 cy=%2750%27 r=%2748%27 fill=%27%23b4532a%27/%3E%3Ctext x=%2750%27 y=%2766%27 font-size=%2750%27 font-family=%27sans-serif%27 font-weight=%27bold%27 text-anchor=%27middle%27 fill=%27white%27%3Emg%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -44,6 +45,8 @@
           <button id="cta-sim" class="btn">See how small changes fix it →</button>
         </div>
       </div>
+
+      <p class="demo-note">⚠️ The reports below are <strong>sample reports</strong> we wrote for the demo. Anything you post is saved only in your own browser.</p>
 
       <!-- Form for posting a new gram -->
       <form id="gram-form" class="card form">
@@ -125,9 +128,10 @@
       <div class="card">
         <h3>The result</h3>
         <p id="sim-headline" class="headline"></p>
+        <p class="hint">Based on our own estimated numbers, not real traffic counts. The point is how the jam <em>reacts</em> to small changes.</p>
         <div class="stats">
           <div class="stat">
-            <div class="stat-label">Hours lost in the jam each morning</div>
+            <div class="stat-label">Total hours all drivers lose in the jam each morning</div>
             <div class="stat-value"><span id="hours-before" class="before-text"></span> → <span id="hours-after" class="after-text"></span></div>
           </div>
           <div class="stat">
@@ -175,7 +179,7 @@
       <div class="card">
         <div class="goal-text">
           <strong id="trips-saved">0</strong> rush-hour car trips taken out of the jam every week
-          <span class="muted">· goal: <span id="goal-number"></span></span>
+          <span class="muted">· goal: <span id="goal-number"></span> · demo numbers</span>
         </div>
         <div class="bar-track big"><div id="goal-fill" class="bar-fill"></div></div>
       </div>
