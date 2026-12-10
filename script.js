@@ -2396,24 +2396,12 @@ function init() {
 // at = the second the step starts. seconds = how long it gets.
 // view = the page to open. spot = the thing on that page to scroll to and put a gold ring around.
 const WALK_STEPS = [
-  { at: 0, seconds: 25, tag: "Problem", view: "home", spot: null,
-    title: "Home page. Touch nothing.",
-    note: "Let the night road play: the red side is the jam. Say: Milton jams every morning. Up 20.7% in five years." },
-  { at: 25, seconds: 30, tag: "Insight", view: "home", spot: "walk-figures",
-    title: "Point at the three numbers under the title.",
-    note: "5% · 86% · 355 → 50 h. Say: a jam is made by the last few cars, 300 of 5,990." },
-  { at: 55, seconds: 30, tag: "Show it", view: "sim", spot: "sim-headline", press: '.preset[data-active="10"][data-carpool="0"]',
-    title: "Tap Try the simulator, then 1 in 10 walk, bike or bus.",
-    note: "Read the headline: clears 38 minutes sooner, 86% less time stuck. Point at the line below: 17%, 1 in 6." },
-  { at: 85, seconds: 20, tag: "Different", view: "home", spot: "walk-town",
-    title: "Tap Home, scroll to Built for the Town.",
-    note: "Four cards: one built, three planned. Say: maps help one driver. We help the Town." },
-  { at: 105, seconds: 10, tag: "Honest + close", view: "home", spot: "walk-fine",
-    title: "Stay there. Point at the small print under the cards.",
-    note: "Say: estimates, a prototype, no partnerships, API and GPS planned. Milton + gram." },
-  { at: 115, seconds: 5, tag: "Hand off", view: "sim", spot: "walk-math", open: true,
-    title: "Tap Simulator, open Under the hood: the live equations.",
-    note: "Leave 140 + 540 − 450 = 230 on screen and step back. Your teammates start from that line." },
+  { at: 0, seconds: 25, view: "home", spot: null },
+  { at: 25, seconds: 30, view: "home", spot: "walk-figures" },
+  { at: 55, seconds: 30, view: "sim", spot: "sim-headline", press: '.preset[data-active="10"][data-carpool="0"]' },
+  { at: 85, seconds: 20, view: "home", spot: "walk-town" },
+  { at: 105, seconds: 10, view: "home", spot: "walk-fine" },
+  { at: 115, seconds: 5, view: "sim", spot: "walk-math", open: true },
 ];
 const WALK_TOTAL = 120;   // the whole tour is 2 minutes
 
@@ -2475,7 +2463,8 @@ function goToStep(index) {
   showStep();
 }
 
-// Show the current step: open its page, do its click, ring its spot, and write its words in the bar.
+// Show the current step: open its page, do its click, ring its spot, and show its time in the bar.
+// (The bar shows times only. What to say stays on the presenter's own notes, not on the screen.)
 function showStep() {
   const step = WALK_STEPS[walk.step];
   if (activeView !== step.view) showView(step.view);                  // open the page (showView also scrolls to the top)
@@ -2493,9 +2482,6 @@ function showStep() {
   }, 150);
 
   setText("walk-time", walkClock(step.at));
-  setText("walk-tag", step.tag);
-  setText("walk-title", step.title);
-  setText("walk-note", step.note);
   setText("walk-count", "Step " + (walk.step + 1) + " of " + WALK_STEPS.length);
   document.getElementById("walk-back").disabled = walk.step === 0;
   document.getElementById("walk-next").disabled = walk.step === WALK_STEPS.length - 1;

@@ -691,7 +691,7 @@ canvas.night-road {
 .walk-open[hidden], .walk-bar[hidden] { display: none; }
 .walk-bar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
-  display: grid; grid-template-columns: 120px 1fr auto auto; gap: 8px 22px; align-items: center;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 8px 22px; align-items: center;
   padding: 14px 22px calc(14px + env(safe-area-inset-bottom));
   background: #0b0e0d; color: #f3efe6; border-top: 3px solid var(--gold); box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.3);
 }
@@ -699,7 +699,7 @@ canvas.night-road {
 .walk-tag { display: block; margin-top: 5px; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #a3ada7; }
 .walk-text strong { display: block; font-size: clamp(1.05rem, 1.9vw, 1.5rem); font-weight: 500; line-height: 1.15; }
 .walk-text span { display: block; margin-top: 4px; font-size: 0.95rem; line-height: 1.35; color: #a3ada7; }
-.walk-side { text-align: right; white-space: nowrap; }
+.walk-side { white-space: nowrap; }
 .walk-left { display: block; font-size: 1.15rem; font-weight: 600; color: #ff8a70; font-variant-numeric: tabular-nums; }
 .walk-count { display: block; margin-top: 3px; font-size: 0.68rem; letter-spacing: 0.14em; text-transform: uppercase; color: #a3ada7; }
 .walk-buttons { display: flex; align-items: center; gap: 8px; }
