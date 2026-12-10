@@ -28,21 +28,15 @@ A traffic jam isn't made by all the cars. It's made by the **last few** cars tha
 The code is only HTML, CSS and JavaScript. There is no build step and nothing to install.
 
 ## Running it
-You don't need to install or build anything. Open `index.html` in a browser.
+**Live site:** https://angads22.github.io/Miligram/
 
-### Hosting on GitHub Pages
-The site is plain static files with relative links, so GitHub Pages serves it as-is.
-1. In the repo on GitHub: **Settings → Pages**.
-2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
-3. Pick the branch (`main` once the pull request is merged) and the folder **/ (root)**, then **Save**.
-4. After about a minute the site is at `https://angads22.github.io/Miligram/`.
+You don't need to install or build anything. To run it on your own computer, open `index.html` in a browser.
 
-### Hosting on CodeStudio
-CodeStudio projects have separate files, so copy the three files across one at a time. Keep the same file names, because `index.html` links to `style.css` and `script.js` by name.
-1. On GitHub, open `index.html`, click **Copy raw file**, and paste it over the contents of the project's `index.html`.
-2. Do the same for `style.css`, then `script.js`. If the project has no CSS or JS file yet, make one with the same name first.
-3. If the project's `index.html` still has Tailwind, DaisyUI or other library lines from the starter template, they get replaced by the paste. Check that none are left.
-4. Run it.
+### Hosting: GitHub Pages
+The site is plain static files with relative links (`style.css` and `script.js` sit next to `index.html`), so GitHub Pages serves it as-is.
+- Set up once: repo **Settings → Pages → Build and deployment → Source: Deploy from a branch**, then pick `main` and the folder **/ (root)**.
+- To update the site, merge a pull request into `main`. Pages republishes by itself, usually within a minute or two. If the page looks old, do a hard refresh (Ctrl+Shift+R).
+- If the site shows a 404, check that **Settings → Pages** points at `main` and `/ (root)`, and that `index.html` is in the root of the repo (it is).
 
 ## Sources used in the Facts cards
 **Local**
