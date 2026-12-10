@@ -93,9 +93,11 @@ Other functions:
   - *Walk/bike/bus %*: those cars leave the road.
   - *Carpool %*: two people share one car, so the cars from this group are halved.
   - *Shift %*: in slots that are over capacity, that share of cars moves 30 minutes (2 slots) earlier or later, half each way.
+- `carsOverLimit(arrivals, capacity)`: in every slot where more cars arrive than the road can pass, add up the extra ones. For Derry that's 10 + 50 + 80 + 90 + 60 + 10 = **300 cars out of 5,990 (5%)**. This is why the jam is so sensitive: only the extra 5% makes it.
 - `hoursLost(queues)`: add up the cars waiting in every slot, then multiply by 15 minutes. This is the **total** time lost by **all** drivers together, not per person. For Derry it's 1,420 cars × 0.25 h = 355 h.
 - `longestWait`: biggest queue ÷ capacity × 15 minutes. If 300 cars are ahead of you and 450 pass per slot, you wait 300/450 of 15 minutes = 10 minutes.
 - `jamEnd`: the first slot where the queue is back to 0.
+- `applyPreset(button)`: the "quick fix" buttons. Each button stores its slider values in `data-carpool`, `data-active` and `data-shift`. Clicking one copies those numbers into the sliders and calls `renderSim()`.
 - `renderSim()`: reads the sliders, runs the model **twice** (today vs. with changes), and writes the numbers, the headline, the chart and the lanes.
 - `renderSimChart()` and `drawLane()`: the two visuals. `togglePlay()` moves the time slider forward every 700 ms using `setInterval`.
 

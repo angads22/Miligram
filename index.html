@@ -46,6 +46,28 @@
         </div>
       </div>
 
+      <div class="card problem">
+        <h3>The problem in Milton</h3>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-value">+20.7%</div>
+            <div class="stat-label">Milton's population grew from 110,128 to 132,979 between the 2016 and 2021 censuses.</div>
+            <small class="source">Statistics Canada 2021 census, via Halton Region</small>
+          </div>
+          <div class="stat">
+            <div class="stat-value">Since 2019</div>
+            <div class="stat-label">Halton Region has been widening Britannia Rd to six lanes, and it is still under construction. Widening takes years.</div>
+            <small class="source">Halton Region, Britannia Road project page</small>
+          </div>
+          <div class="stat">
+            <div class="stat-value">20%</div>
+            <div class="stat-label">of morning traffic in the Toronto region is connected to getting students to school.</div>
+            <small class="source">Metrolinx</small>
+          </div>
+        </div>
+        <p class="hint"><strong>Who feels it:</strong> commuters, parents on the school run, students, and everyone who just moved to Milton.</p>
+      </div>
+
       <p class="demo-note">⚠️ The reports below are <strong>sample reports</strong> we wrote for the demo. Anything you post is saved only in your own browser.</p>
 
       <!-- Form for posting a new gram -->
@@ -107,6 +129,14 @@
         <select id="sim-road"></select>
         <p id="sim-road-note" class="hint"></p>
 
+        <div class="presets">
+          <span class="field-label">Try a quick fix:</span>
+          <button type="button" class="btn ghost preset" data-carpool="10" data-active="0" data-shift="0">🤝 1 in 10 share a ride</button>
+          <button type="button" class="btn ghost preset" data-carpool="0" data-active="10" data-shift="0">🚲 1 in 10 walk, bike or bus</button>
+          <button type="button" class="btn ghost preset" data-carpool="0" data-active="0" data-shift="25">⏰ 1 in 4 shift 30 min</button>
+          <button type="button" class="btn ghost preset" data-carpool="10" data-active="5" data-shift="10">All three, small</button>
+        </div>
+
         <div class="slider-row">
           <label for="slider-carpool">🤝 Share a ride: <strong id="value-carpool">0%</strong> of drivers</label>
           <input type="range" id="slider-carpool" min="0" max="30" value="0" />
@@ -128,6 +158,7 @@
       <div class="card">
         <h3>The result</h3>
         <p id="sim-headline" class="headline"></p>
+        <p id="sim-excess" class="insight"></p>
         <p class="hint">Based on our own estimated numbers, not real traffic counts. The point is how the jam <em>reacts</em> to small changes.</p>
         <div class="stats">
           <div class="stat">
@@ -199,8 +230,8 @@
     <section id="view-about" class="view">
       <div class="card about">
         <h2>Why Miligram?</h2>
-        <p><strong>The problem:</strong> Milton has grown faster than its roads. Most people drive,
-          and most of them drive at the same time. Widening roads takes years and costs millions.</p>
+        <p><strong>The problem:</strong> Milton has grown fast, and its roads, buses and trains are still catching up.
+          Most commuters drive, and they all drive at about the same time. Widening roads takes years.</p>
         <p><strong>Our idea:</strong> a jam isn't caused by all the cars. It's caused by the
           <em>last few</em> cars that push a road over its limit. So we don't need everyone to change.
           We need a small share of people to change one small thing.</p>
@@ -211,6 +242,39 @@
           <li><strong>Simulator:</strong> shows how much a jam shrinks when a few drivers carpool, walk, bike, bus, or shift their trip.</li>
           <li><strong>Pledge:</strong> people commit to one small change, and the trips saved add up.</li>
         </ol>
+
+        <h3>How is this different from what exists?</h3>
+        <table class="compare">
+          <thead>
+            <tr><th>What exists</th><th>What it does</th><th>What Miligram adds</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Navigation apps</td>
+              <td>Send <em>you</em> around a jam.</td>
+              <td>That can just move the jam to another road. We show how to make it smaller.</td>
+            </tr>
+            <tr>
+              <td>Complaint forms and phone calls</td>
+              <td>Each complaint is one person's note.</td>
+              <td>+1 mg lets neighbours add weight, so the town can see which problem affects the most people.</td>
+            </tr>
+            <tr>
+              <td>Widening roads</td>
+              <td>Adds lanes, over years.</td>
+              <td>A small change by a few drivers helps right away, and it can be done alongside widening.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Our approach, and its limits</h3>
+        <ul>
+          <li><strong>Why a simple model:</strong> we used a queue model that every student on the team can explain line by line.</li>
+          <li><strong>What's estimated:</strong> the road capacities and arrival counts in the simulator are our own estimates, and the reports and pledge counts are sample data. What's real is how a jam <em>reacts</em> to a small change.</li>
+          <li><strong>What it leaves out:</strong> drivers switching routes, crashes, traffic light timing, and people who start driving because the road clears.</li>
+          <li><strong>Next step:</strong> a shared database so everyone sees the same reports, and real traffic counts from Halton Region.</li>
+        </ul>
+
         <p><strong>The name:</strong> <em>Mil</em>ton + <em>gram</em>. A milligram is tiny. So is one car.
           Together they weigh a lot.</p>
         <p><strong>Built with:</strong> HTML, CSS and plain JavaScript. Reports and pledges are saved in your

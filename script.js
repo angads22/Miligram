@@ -464,6 +464,16 @@ function applyChanges(road, carpool, active, shift) {
   return result;
 }
 
+// How many cars arrive over the limit? In every slot where more cars arrive than the road
+// can pass, count the extra ones. Those extra cars are what makes the whole jam.
+function carsOverLimit(arrivals, capacity) {
+  let extra = 0;
+  arrivals.forEach((cars) => {
+    if (cars > capacity) extra += cars - capacity;
+  });
+  return extra;
+}
+
 // Every car still waiting at the end of a slot has lost about 15 minutes.
 function hoursLost(queues) {
   return addUp(queues) * SLOT_MINUTES / 60;
@@ -519,13 +529,26 @@ function renderSim() {
   let waitCut = 0;
   if (hoursBefore > 0) waitCut = Math.round((hoursBefore - hoursAfter) / hoursBefore * 100);
 
+  // If almost no waiting is left, say the jam disappears instead of a flashy "100%"
+  let result = waitCut + "% less time stuck in traffic.";
+  if (Math.round(hoursAfter) === 0 && hoursBefore > 0) result = "the jam disappears.";
+
   if (carpool === 0 && active === 0 && shift === 0) {
     setText("sim-headline", "Move a slider to see what a small change does.");
   } else if (carpool === 0 && active === 0) {
     // Only the "shift" slider is used: same number of cars, just spread out over the morning
-    setText("sim-headline", "Same number of cars, just spread out: " + waitCut + "% less time stuck in traffic.");
+    setText("sim-headline", "Same number of cars, just spread out: " + result);
   } else {
-    setText("sim-headline", "Only " + carsCut + "% fewer cars, but " + waitCut + "% less time stuck in traffic.");
+    setText("sim-headline", "Only " + carsCut + "% fewer cars, but " + result);
+  }
+
+  // The key insight: only a small share of the cars is "extra"
+  const extraCars = Math.round(carsOverLimit(road.arrivals, road.capacity));
+  const extraPercent = Math.round(extraCars / carsBefore * 100);
+  if (extraCars === 0) {
+    setText("sim-excess", "Today this road never goes over its limit, so there is no jam to fix.");
+  } else {
+    setText("sim-excess", "Today, " + extraCars + " of the " + Math.round(carsBefore) + " cars (" + extraPercent + "%) arrive over the road's limit. Those extra cars are the whole jam.");
   }
 
   renderSimChart();
@@ -603,6 +626,15 @@ function stopPlay() {
   clearInterval(playTimer);
   playTimer = null;
   setText("play-btn", "▶ Play the morning");
+}
+
+// Quick-fix buttons: each button carries its slider values in data-carpool, data-active and data-shift.
+// Clicking one sets the three sliders to those numbers and re-runs the model.
+function applyPreset(button) {
+  document.getElementById("slider-carpool").value = button.dataset.carpool;
+  document.getElementById("slider-active").value = button.dataset.active;
+  document.getElementById("slider-shift").value = button.dataset.shift;
+  renderSim();
 }
 
 function resetSliders() {
@@ -743,6 +775,9 @@ function init() {
   document.getElementById("slider-active").addEventListener("input", renderSim);
   document.getElementById("slider-shift").addEventListener("input", renderSim);
   document.getElementById("sim-reset").addEventListener("click", resetSliders);
+  document.querySelectorAll(".preset").forEach((button) =>
+    button.addEventListener("click", () => applyPreset(button))
+  );
   document.getElementById("time-slider").addEventListener("input", renderLanes);
   document.getElementById("play-btn").addEventListener("click", togglePlay);
 
