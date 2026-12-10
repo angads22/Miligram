@@ -14,6 +14,18 @@
 
 * { box-sizing: border-box; }
 
+/* Line icons (made by icon() in script.js). They take the colour of the text around them. */
+.icon {
+  width: 1.15em; height: 1.15em;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -178,7 +190,7 @@ textarea { width: 100%; resize: vertical; }
   overflow: auto;
 }
 .front { background: var(--green); color: white; }
-.front .emoji { font-size: 2rem; }
+.front .fact-icon { font-size: 2.2rem; line-height: 1; }
 .front h4 { margin: 6px 0 0; }
 .back { background: white; border: 1px solid var(--line); transform: rotateY(180deg); font-size: 0.88rem; }
 
@@ -238,8 +250,12 @@ input[type="range"] {
   padding: 10px 12px;
   min-height: 46px;
   font-size: 1.05rem;
-  overflow-wrap: anywhere;        /* let a long row of cars wrap onto the next line */
+  display: flex; flex-wrap: wrap; /* let a long row of cars wrap onto the next line */
+  align-items: center;
+  gap: 2px;
 }
+.lane .icon { width: 1.4em; height: 1.4em; }
+.lane-text { margin-left: 8px; }
 
 /* ---------- Pledges ---------- */
 .goal-text { margin-bottom: 8px; }

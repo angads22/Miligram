@@ -34,7 +34,7 @@ Use this to explain the project in judging round 2. The site is **3 files**: `in
 | `.gram.heavy` | The red left border on heavy reports. |
 | `.bar-fill` | The bars in the charts. JavaScript sets each bar's `width`, and CSS animates it with `transition`. |
 | `.col-chart`, `.col-bar` | The two-bars-per-time chart in the simulator. JavaScript sets each bar's `height`. `align-items: flex-end` makes them grow up from the bottom. |
-| `.lane` | The grey "road" that the car emojis are drawn on. |
+| `.lane` | The grey "road" that the car icons are drawn on. |
 | `.flip`, `.flip-inner`, `.face` | The flip cards. `rotateY(180deg)` turns the card, and `backface-visibility: hidden` hides whichever side faces away. |
 | `@media (max-width: 520px)` | Phone layout: the result boxes stack in one column. |
 
