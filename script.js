@@ -1124,14 +1124,14 @@ function renderLanes() {
   setRoadWaiting(roadAfter, carsToDraw(queuesAfter[slot]), longest);
 }
 
-// Show "Play the morning" or "Stop" on the play button, with the matching icon
+// Show "Start sim" or "Stop" on the play button, with the matching icon
 function setPlayButton(playing) {
   const btn = document.getElementById("play-btn");
   btn.innerHTML = "";
   if (playing) {
     btn.append(icon("stop"), " Stop");
   } else {
-    btn.append(icon("play"), " Play the morning");
+    btn.append(icon("play"), " Start sim");
   }
 }
 
