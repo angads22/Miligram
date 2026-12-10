@@ -18,15 +18,55 @@
 
 // ---------- 1. Constant data ----------
 
+// Line icons, drawn as SVG on a 24 x 24 grid (in the style of the free Lucide icon set).
+// Each one is the inside of an <svg>. The icon() helper in section 4 turns a name into an icon.
+const ICONS = {
+  car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  school: '<path d="M14 22v-4a2 2 0 1 0-4 0v4"/><path d="m18 10 3.447 1.724a1 1 0 0 1 .553.894V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7.382a1 1 0 0 1 .553-.894L6 10"/><path d="M18 5v17"/><path d="m4 6 7.106-3.553a2 2 0 0 1 1.788 0L20 6"/><path d="M6 5v17"/><circle cx="12" cy="9" r="2"/>',
+  trafficLight: '<rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/>',
+  cone: '<path d="M9.3 6h5.4"/><path d="M8.2 11h7.6"/><path d="M10.5 2h3l4.5 16H6z"/><path d="M3 18h18v3H3z"/>',
+  bus: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
+  bike: '<circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="15" cy="5" r="1"/><path d="M12 17.5V14l-3-3 4-3 2 3h2"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  footprints: '<path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4"/><path d="M4 13h4"/>',
+  mapPin: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  play: '<path d="M6 3l14 9-14 9z" fill="currentColor"/>',
+  stop: '<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+  scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>',
+  road: '<path d="M4 21 8 3"/><path d="M20 21 16 3"/><path d="M12 4v2"/><path d="M12 10v3"/><path d="M12 17v3"/>',
+  ghost: '<path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/>',
+  signpost: '<path d="M12 13v8"/><path d="M12 3v3"/><path d="M18 6a2 2 0 0 1 1.387.56l2.307 2.22a1 1 0 0 1 0 1.44l-2.307 2.22A2 2 0 0 1 18 13H6a2 2 0 0 1-1.387-.56l-2.306-2.22a1 1 0 0 1 0-1.44l2.306-2.22A2 2 0 0 1 6 6z"/>',
+  trendingUp: '<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',
+  train: '<path d="M8 3.1V7a4 4 0 0 0 8 0V3.1"/><path d="m9 15-1-1"/><path d="m15 15 1-1"/><path d="M9 19c-2.8 0-5-2.2-5-5v-4a8 8 0 0 1 16 0v4c0 2.8-2.2 5-5 5Z"/><path d="m8 19-2 3"/><path d="m16 19 2 3"/>',
+  calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
+};
+
 // Kinds of traffic problem a gram can be about
 const CATEGORIES = [
-  "🚗 Rush-hour jam",
-  "🏫 School drop-off",
-  "🚦 Lights & turns",
-  "🚧 Construction",
-  "🚌 Transit gap",
-  "🚲 Walk & bike gap",
+  "Rush-hour jam",
+  "School drop-off",
+  "Lights & turns",
+  "Construction",
+  "Transit gap",
+  "Walk & bike gap",
 ];
+
+// The icon shown next to each kind of problem
+const CATEGORY_ICONS = {
+  "Rush-hour jam": "car",
+  "School drop-off": "school",
+  "Lights & turns": "trafficLight",
+  "Construction": "cone",
+  "Transit gap": "bus",
+  "Walk & bike gap": "bike",
+};
 
 // Milton roads people can report about
 const ROADS = [
@@ -47,15 +87,15 @@ const ROADS = [
 // Sample reports so the site isn't empty on first load.
 // These are DEMO posts written by us, not real reports.
 const SEED_GRAMS = [
-  { text: "Derry Rd is stop-and-go every morning around 8. It takes 15 minutes to go a few blocks.", category: "🚗 Rush-hour jam", road: "Derry Rd", weight: 52 },
-  { text: "The drop-off line at school backs up onto the street at 8:15 and blocks the bike lane.", category: "🏫 School drop-off", road: "School zone", weight: 41 },
-  { text: "The left-turn light from Thompson onto Derry only lets about four cars through.", category: "🚦 Lights & turns", road: "Thompson Rd", weight: 33 },
-  { text: "Louis St. Laurent is packed with parents' cars right when school starts.", category: "🏫 School drop-off", road: "Louis St. Laurent Ave", weight: 30 },
-  { text: "My bus gets to the GO station just after the train leaves, so we drive instead.", category: "🚌 Transit gap", road: "Main St", weight: 27 },
-  { text: "There's no safe bike route across Derry, so I get driven 1.5 km to school.", category: "🚲 Walk & bike gap", road: "Derry Rd", weight: 24 },
-  { text: "James Snow Pkwy backs up at the 401 ramp around 5 pm.", category: "🚗 Rush-hour jam", road: "James Snow Pkwy", weight: 22 },
-  { text: "Construction squeezes Britannia into one lane right at rush hour.", category: "🚧 Construction", road: "Britannia Rd", weight: 19 },
-  { text: "Cars turning into the plaza on Main St block the lane behind them.", category: "🚦 Lights & turns", road: "Main St", weight: 12 },
+  { text: "Derry Rd is stop-and-go every morning around 8. It takes 15 minutes to go a few blocks.", category: "Rush-hour jam", road: "Derry Rd", weight: 52 },
+  { text: "The drop-off line at school backs up onto the street at 8:15 and blocks the bike lane.", category: "School drop-off", road: "School zone", weight: 41 },
+  { text: "The left-turn light from Thompson onto Derry only lets about four cars through.", category: "Lights & turns", road: "Thompson Rd", weight: 33 },
+  { text: "Louis St. Laurent is packed with parents' cars right when school starts.", category: "School drop-off", road: "Louis St. Laurent Ave", weight: 30 },
+  { text: "My bus gets to the GO station just after the train leaves, so we drive instead.", category: "Transit gap", road: "Main St", weight: 27 },
+  { text: "There's no safe bike route across Derry, so I get driven 1.5 km to school.", category: "Walk & bike gap", road: "Derry Rd", weight: 24 },
+  { text: "James Snow Pkwy backs up at the 401 ramp around 5 pm.", category: "Rush-hour jam", road: "James Snow Pkwy", weight: 22 },
+  { text: "Construction squeezes Britannia into one lane right at rush hour.", category: "Construction", road: "Britannia Rd", weight: 19 },
+  { text: "Cars turning into the plaza on Main St block the lane behind them.", category: "Lights & turns", road: "Main St", weight: 12 },
 ];
 
 // Roads for the simulator.
@@ -86,10 +126,10 @@ const SIM_ROADS = [
 // Small changes people can pledge.
 // tripsPerWeek = rush-hour car trips one person takes out of the jam each week.
 const PLEDGES = [
-  { id: "carpool", emoji: "🤝", title: "Share a ride twice a week", why: "Two people, one car. Do it twice a week and you take about 1 car trip a week off the road.", tripsPerWeek: 1 },
-  { id: "active", emoji: "🚲", title: "Walk, bike or bus twice a week", why: "Two days a week, your car trip leaves the road completely.", tripsPerWeek: 2 },
-  { id: "shift", emoji: "⏰", title: "Leave 30 minutes earlier or later", why: "Your 5 trips a week move out of the busiest half hour.", tripsPerWeek: 5 },
-  { id: "stride", emoji: "🏫", title: "Get dropped off a block away and walk", why: "Your 5 drop-offs a week stay out of the line in front of the school.", tripsPerWeek: 5 },
+  { id: "carpool", icon: "users", title: "Share a ride twice a week", why: "Two people, one car. Do it twice a week and you take about 1 car trip a week off the road.", tripsPerWeek: 1 },
+  { id: "active", icon: "bike", title: "Walk, bike or bus twice a week", why: "Two days a week, your car trip leaves the road completely.", tripsPerWeek: 2 },
+  { id: "shift", icon: "clock", title: "Leave 30 minutes earlier or later", why: "Your 5 trips a week move out of the busiest half hour.", tripsPerWeek: 5 },
+  { id: "stride", icon: "footprints", title: "Get dropped off a block away and walk", why: "Your 5 drop-offs a week stay out of the line in front of the school.", tripsPerWeek: 5 },
 ];
 
 // Sample pledge counts so the page isn't empty (DEMO numbers)
@@ -99,21 +139,21 @@ const PLEDGE_GOAL = 1000; // trips per week we are aiming for
 // Fact cards: front = topic, back = explanation, source = where the fact comes from.
 // Cards with a source were checked against it. Cards without one are explanations of how traffic works.
 const FACTS = [
-  { emoji: "⚖️", title: "Why does one car matter?", back: "A road works fine until it's full. Once more cars arrive than can get through, the extra cars queue up, and the queue carries over into the next minutes. Economist William Vickrey described this \"bottleneck\" idea in 1969, and our simulator uses it.", source: "Vickrey, American Economic Review (1969)" },
-  { emoji: "✂️", title: "Just 5% fewer cars", back: "The US Federal Highway Administration says that removing even as little as 5 percent of the vehicles from a congested road lets traffic flow much more efficiently.", source: "US Federal Highway Administration, Congestion Pricing Primer" },
-  { emoji: "📐", title: "The fourth-power rule", back: "A standard planning formula says the extra delay grows with the fourth power of how full a road is. In that formula, on a road at capacity, 5 percent fewer cars means about 19 percent less extra delay.", source: "Bureau of Public Roads (BPR) formula, Highway Capacity Manual" },
-  { emoji: "🏖️", title: "School holidays prove it", back: "On a 3 km stretch of Grange Road in Adelaide, the typical morning trip took 10 min 33 s in school term and 5 min 42 s in the first week of school holidays.", source: "RAA (South Australia), 2023 study" },
-  { emoji: "🛣️", title: "Why not just add lanes?", back: "A 2011 study of US cities found that driving rises in proportion to new interstate highway lanes, so building more highway is unlikely to relieve congestion.", source: "Duranton & Turner, American Economic Review (2011)" },
-  { emoji: "🚧", title: "Widening takes years", back: "Halton Region started widening Britannia Rd in Milton to six lanes in 2019. The first phase finished in February 2022 and the rest is still under construction. Its capital plan also lists widening Derry Rd from 4 to 6 lanes, with a target year of 2031.", source: "Halton Region, Britannia Road project page and capital plan" },
-  { emoji: "👻", title: "Phantom jams", back: "In a 2008 experiment, 22 cars drove around a 230 m circular track at about 30 km/h. A stop-and-go jam appeared with no bottleneck at all and moved backward through the traffic.", source: "Sugiyama et al., New Journal of Physics (2008)" },
-  { emoji: "⏰", title: "The 30-minute trick", back: "In a Dutch experiment, 340 regular drivers were offered about 3 to 7 euros a day to stay out of the morning rush hour. Their rush-hour driving fell by roughly half, mostly by leaving just before or after the peak.", source: "Spitsmijden experiment, Vrije Universiteit Amsterdam" },
-  { emoji: "🏫", title: "The school run", back: "Metrolinx estimates that 20 percent of morning traffic in the Toronto region is connected to getting students to school.", source: "Metrolinx" },
-  { emoji: "🚸", title: "Drop-off zones", back: "The Town of Milton says drop-off zones at select schools are meant to improve safety and reduce congestion, and the Halton District School Board suggests \"Walk a Block\" drop-offs.", source: "Town of Milton, School traffic safety page" },
-  { emoji: "🚶", title: "Do kids walk to school?", back: "In 2019, 38% of Halton kids aged 3 to 17 said they walked, biked or used another active way to get to school at least once in the past week.", source: "Halton Region, Active transportation among children and youth" },
-  { emoji: "🤝", title: "Carpool math", back: "Two people sharing one car removes a whole car. If 1 in 10 drivers paired up, 1 in 20 cars would disappear." },
-  { emoji: "📈", title: "Milton keeps growing", back: "Milton had 132,979 people in the 2021 census, up 20.7% from 110,128 in 2016. New houses get built much faster than new roads.", source: "Statistics Canada 2021 census, as reported by Halton Region" },
-  { emoji: "🚆", title: "GO train and local bus", back: "Metrolinx describes the Milton GO line as weekday rush-hour service. Milton Transit has run seven days a week since September 7, 2025, when Sunday service started.", source: "Metrolinx; Town of Milton news release" },
-  { emoji: "🧮", title: "How our simulator works", back: "Every 15 minutes, cars arrive and the road lets a fixed number through. Whatever is left over waits for the next 15 minutes. Traffic engineers call this a queue model." },
+  { icon: "scale", title: "Why does one car matter?", back: "A road works fine until it's full. Once more cars arrive than can get through, the extra cars queue up, and the queue carries over into the next minutes. Economist William Vickrey described this \"bottleneck\" idea in 1969, and our simulator uses it.", source: "Vickrey, American Economic Review (1969)" },
+  { icon: "scissors", title: "Just 5% fewer cars", back: "The US Federal Highway Administration says that removing even as little as 5 percent of the vehicles from a congested road lets traffic flow much more efficiently.", source: "US Federal Highway Administration, Congestion Pricing Primer" },
+  { icon: "gauge", title: "The fourth-power rule", back: "A standard planning formula says the extra delay grows with the fourth power of how full a road is. In that formula, on a road at capacity, 5 percent fewer cars means about 19 percent less extra delay.", source: "Bureau of Public Roads (BPR) formula, Highway Capacity Manual" },
+  { icon: "sun", title: "School holidays prove it", back: "On a 3 km stretch of Grange Road in Adelaide, the typical morning trip took 10 min 33 s in school term and 5 min 42 s in the first week of school holidays.", source: "RAA (South Australia), 2023 study" },
+  { icon: "road", title: "Why not just add lanes?", back: "A 2011 study of US cities found that driving rises in proportion to new interstate highway lanes, so building more highway is unlikely to relieve congestion.", source: "Duranton & Turner, American Economic Review (2011)" },
+  { icon: "cone", title: "Widening takes years", back: "Halton Region started widening Britannia Rd in Milton to six lanes in 2019. The first phase finished in February 2022 and the rest is still under construction. Its capital plan also lists widening Derry Rd from 4 to 6 lanes, with a target year of 2031.", source: "Halton Region, Britannia Road project page and capital plan" },
+  { icon: "ghost", title: "Phantom jams", back: "In a 2008 experiment, 22 cars drove around a 230 m circular track at about 30 km/h. A stop-and-go jam appeared with no bottleneck at all and moved backward through the traffic.", source: "Sugiyama et al., New Journal of Physics (2008)" },
+  { icon: "clock", title: "The 30-minute trick", back: "In a Dutch experiment, 340 regular drivers were offered about 3 to 7 euros a day to stay out of the morning rush hour. Their rush-hour driving fell by roughly half, mostly by leaving just before or after the peak.", source: "Spitsmijden experiment, Vrije Universiteit Amsterdam" },
+  { icon: "school", title: "The school run", back: "Metrolinx estimates that 20 percent of morning traffic in the Toronto region is connected to getting students to school.", source: "Metrolinx" },
+  { icon: "signpost", title: "Drop-off zones", back: "The Town of Milton says drop-off zones at select schools are meant to improve safety and reduce congestion, and the Halton District School Board suggests \"Walk a Block\" drop-offs.", source: "Town of Milton, School traffic safety page" },
+  { icon: "footprints", title: "Do kids walk to school?", back: "In 2019, 38% of Halton kids aged 3 to 17 said they walked, biked or used another active way to get to school at least once in the past week.", source: "Halton Region, Active transportation among children and youth" },
+  { icon: "users", title: "Carpool math", back: "Two people sharing one car removes a whole car. If 1 in 10 drivers paired up, 1 in 20 cars would disappear." },
+  { icon: "trendingUp", title: "Milton keeps growing", back: "Milton had 132,979 people in the 2021 census, up 20.7% from 110,128 in 2016. New houses get built much faster than new roads.", source: "Statistics Canada 2021 census, as reported by Halton Region" },
+  { icon: "train", title: "GO train and local bus", back: "Metrolinx describes the Milton GO line as weekday rush-hour service. Milton Transit has run seven days a week since September 7, 2025, when Sunday service started.", source: "Metrolinx; Town of Milton news release" },
+  { icon: "calculator", title: "How our simulator works", back: "Every 15 minutes, cars arrive and the road lets a fixed number through. Whatever is left over waits for the next 15 minutes. Traffic engineers call this a queue model." },
 ];
 
 // Names used for saving in localStorage
@@ -128,7 +168,7 @@ const HEAVY_THRESHOLD = 25; // grams this heavy get a red border
 const SLOT_MINUTES = 15;   // each time slot is 15 minutes long
 const START_HOUR = 6;      // the morning starts at 6:00
 const SHIFT_SLOTS = 2;     // a 30-minute shift is 2 slots of 15 minutes
-const CARS_PER_EMOJI = 10; // in the animation, one 🚗 stands for 10 cars
+const CARS_PER_ICON = 10;  // in the animation, one car icon stands for 10 cars
 const PLAY_SPEED = 700;    // milliseconds between steps of the animation
 
 
@@ -159,9 +199,25 @@ function readSaved(key, fallback) {
   }
 }
 
+// A saved report is only trusted if it has every field the page needs.
+// (Without this check, damaged saved data could break the whole page.)
+function isValidGram(g) {
+  return Boolean(g) &&
+    typeof g.id === "string" &&
+    typeof g.text === "string" &&
+    typeof g.category === "string" &&
+    typeof g.road === "string" &&
+    Number.isFinite(g.weight) &&
+    Number.isFinite(g.createdAt);
+}
+
 function loadGrams() {
   const saved = readSaved(GRAMS_KEY, null);
-  if (Array.isArray(saved)) return saved;
+  if (Array.isArray(saved) && saved.every(isValidGram)) {
+    // Older saves had an emoji in front of the category ("🚗 Rush-hour jam"). Remove it.
+    saved.forEach((g) => { g.category = g.category.replace(/^[^A-Za-z]+/, ""); });
+    return saved;
+  }
 
   // First visit: copy the seed grams, giving each an id and a fake "posted" time
   const firstGrams = [];
@@ -238,6 +294,24 @@ function el(tag, className, text) {
   return node;
 }
 
+// Make an SVG icon from the ICONS list, e.g. icon("car").
+// It is drawn in the text colour around it (see .icon in style.css).
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "icon");
+  svg.setAttribute("aria-hidden", "true"); // screen readers read the text next to it instead
+  svg.innerHTML = ICONS[name];             // safe: ICONS is our own fixed list, never user input
+  return svg;
+}
+
+// Make an element with an icon followed by text, e.g. a chip with a map pin and a road name
+function iconText(tag, className, iconName, text) {
+  const node = el(tag, className);
+  node.append(icon(iconName), " " + text);
+  return node;
+}
+
 // Put text into the element with this id
 function setText(id, text) {
   document.getElementById(id).textContent = text;
@@ -310,7 +384,8 @@ function makeGramItem(g) {
   if (myVotes.includes(g.id)) {
     // This browser already voted: show it, and let them undo
     btn.classList.add("voted");
-    btn.textContent = "✓ weighed";
+    btn.textContent = "";
+    btn.append(icon("check"), " weighed");
   }
   btn.addEventListener("click", () => toggleVote(g.id));
 
@@ -321,8 +396,8 @@ function makeGramItem(g) {
   body.appendChild(el("p", "", g.text));
   const meta = el("div", "meta");
   meta.append(
-    el("span", "chip cat", g.category),
-    el("span", "chip", "📍 " + g.road),
+    iconText("span", "chip cat", CATEGORY_ICONS[g.category] || "alert", g.category),
+    iconText("span", "chip", "mapPin", g.road),
     el("span", "", timeAgo(g.createdAt))
   );
   body.appendChild(meta);
@@ -411,7 +486,8 @@ function weightBy(key) {
 }
 
 // Draw one horizontal bar per row. The heaviest row gets a full-width bar.
-function renderChart(containerId, rows) {
+// icons is optional: a lookup like CATEGORY_ICONS to put an icon in front of each label.
+function renderChart(containerId, rows, icons) {
   const container = document.getElementById(containerId);
   container.innerHTML = "";
 
@@ -425,14 +501,16 @@ function renderChart(containerId, rows) {
     track.appendChild(fill);
 
     const row = el("div", "bar-row");
-    row.append(el("div", "bar-label", r.label), track, el("div", "bar-value", r.value + " mg"));
+    let label = el("div", "bar-label", r.label);
+    if (icons && icons[r.label]) label = iconText("div", "bar-label", icons[r.label], r.label);
+    row.append(label, track, el("div", "bar-value", r.value + " mg"));
     container.appendChild(row);
   });
 }
 
 function renderSpots() {
   renderChart("road-chart", weightBy("road"));
-  renderChart("cat-chart", weightBy("category"));
+  renderChart("cat-chart", weightBy("category"), CATEGORY_ICONS);
 }
 
 // Redraw everything that depends on the grams
@@ -564,9 +642,11 @@ function renderSim() {
   let waitCut = 0;
   if (hoursBefore > 0) waitCut = Math.round((hoursBefore - hoursAfter) / hoursBefore * 100);
 
-  // If almost no waiting is left, say the jam disappears instead of a flashy "100%"
+  // Say "the jam disappears" only when the result box agrees ("no jam").
+  // If some line is left, never claim a full 100%: cap it at 99%.
+  if (waitCut > 99) waitCut = 99;
   let result = waitCut + "% less time stuck in traffic.";
-  if (Math.round(hoursAfter) === 0 && hoursBefore > 0) result = "the jam disappears.";
+  if (jamEnd(queuesAfter) === "no jam" && hoursBefore > 0) result = "the jam disappears.";
 
   if (carpool === 0 && active === 0 && shift === 0) {
     setText("sim-headline", "Move a slider to see what a small change does.");
@@ -625,19 +705,30 @@ function renderLanes() {
   drawLane("lane-after", queuesAfter[slot]);
 }
 
-// Draw one road as a row of car emojis
+// Draw one road as a row of car icons
 function drawLane(id, carsWaiting) {
-  const cars = Math.floor(carsWaiting); // whole cars only, so the number and the emojis agree
+  const lane = document.getElementById(id);
+  lane.innerHTML = "";
+
+  const cars = Math.floor(carsWaiting); // whole cars only, so the number and the icons agree
   if (cars === 0) {
-    setText(id, "✅ Traffic is flowing");
+    lane.append(icon("checkCircle"), el("span", "lane-text", "Traffic is flowing"));
     return;
   }
+  const iconCount = Math.ceil(cars / CARS_PER_ICON); // one car icon for every 10 cars
+  for (let i = 0; i < iconCount; i++) lane.appendChild(icon("car"));
+  lane.appendChild(el("span", "lane-text", cars + " cars waiting"));
+}
 
-  let emojis = "";
-  for (let i = 0; i < Math.ceil(cars / CARS_PER_EMOJI); i++) {
-    emojis = emojis + "🚗"; // one 🚗 for every 10 cars
+// Show "Play the morning" or "Stop" on the play button, with the matching icon
+function setPlayButton(playing) {
+  const btn = document.getElementById("play-btn");
+  btn.innerHTML = "";
+  if (playing) {
+    btn.append(icon("stop"), " Stop");
+  } else {
+    btn.append(icon("play"), " Play the morning");
   }
-  setText(id, emojis + " " + cars + " cars waiting");
 }
 
 // Play button: start at 6:00 and move the time slider forward one slot at a time
@@ -650,7 +741,7 @@ function togglePlay() {
   const slider = document.getElementById("time-slider");
   slider.value = 0;
   renderLanes();
-  setText("play-btn", "⏹ Stop");
+  setPlayButton(true);
 
   playTimer = setInterval(() => {
     const slot = Number(slider.value); // slider values are text, so turn it into a number
@@ -666,7 +757,7 @@ function togglePlay() {
 function stopPlay() {
   clearInterval(playTimer);
   playTimer = null;
-  setText("play-btn", "▶ Play the morning");
+  setPlayButton(false);
 }
 
 // Quick-fix buttons: each button carries its slider values in data-carpool, data-active and data-shift.
@@ -702,14 +793,15 @@ function renderPledges() {
 
     const info = el("div", "pledge-info");
     info.append(
-      el("h3", "", p.emoji + " " + p.title),
+      iconText("h3", "", p.icon, p.title),
       el("p", "", p.why),
       el("p", "muted", count + " people pledged · " + count * p.tripsPerWeek + " trips a week")
     );
 
     const btn = el("button", "btn", "I pledge");
     if (myPledges.includes(p.id)) {
-      btn.textContent = "✓ Pledged";
+      btn.textContent = "";
+      btn.append(icon("check"), " Pledged");
       btn.classList.add("done");
     }
     btn.addEventListener("click", () => togglePledge(p.id));
@@ -747,7 +839,9 @@ function renderFacts() {
   grid.innerHTML = "";
   FACTS.forEach((card) => {
     const front = el("div", "face front");
-    front.append(el("div", "emoji", card.emoji), el("h4", "", card.title));
+    const big = el("div", "fact-icon");
+    big.appendChild(icon(card.icon));
+    front.append(big, el("h4", "", card.title));
 
     const back = el("div", "face back", card.back);
     if (card.source) back.appendChild(el("small", "source", "Source: " + card.source));
@@ -808,6 +902,9 @@ function resetDemo() {
 }
 
 function init() {
+  // Turn every <span data-icon="..."> in index.html into its SVG icon
+  document.querySelectorAll("[data-icon]").forEach((spot) => spot.replaceWith(icon(spot.dataset.icon)));
+
   // Fill dropdowns
   fillSelect(document.getElementById("gram-category"), CATEGORIES);
   fillSelect(document.getElementById("gram-road"), ROADS);

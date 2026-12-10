@@ -39,7 +39,7 @@ Use this to explain the project in judging round 2. The site is **3 files**: `in
 | `.gram.heavy` | The red left border on heavy reports. |
 | `.bar-fill` | The bars in the charts. JavaScript sets each bar's `width`. The `transition` makes the pledge progress bar slide smoothly. (Hot Spots bars are redrawn from scratch each time, so they just appear at their new length.) |
 | `.col`, `.col-bars`, `.col-bar` | The simulator's chart. JavaScript builds one `.col` per time slot, holding two `.col-bar` bars. `.col-bars` uses `align-items: flex-end` so the bars grow up from the bottom, and JavaScript sets each bar's `height`. |
-| `.lane` | The grey "road" that the car emojis are drawn on. |
+| `.lane` | The grey "road" that the car icons are drawn on. |
 | `.flip`, `.flip-inner`, `.face` | The flip cards (below). |
 | `.gram-body { min-width: 0 }` and `overflow-wrap: anywhere` | Lets a very long word wrap instead of stretching the page sideways. |
 | `.guide-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) }` | "Fit as many columns as you can, each at least 220 px wide, and share the leftover space equally." That's what makes the cards re-flow on a phone. |
