@@ -22,6 +22,7 @@ A traffic jam isn't made by all the cars. It's made by the **last few** cars tha
 | `index.html` | The page structure: header, tabs and the six pages |
 | `style.css` | All the styling |
 | `script.js` | All the logic, in 12 numbered, commented sections |
+| `PRESENTATION.md` | **Start here for the demo.** The judging sheet mapped to the site, a 5-minute script, and what not to say |
 | `CODE-GUIDE.md` | **Start here for judging round 2.** Explains every part of the code, with a worked example and likely questions |
 | `IDEAS.md` | Our brainstorm and the ideas we didn't build |
 
