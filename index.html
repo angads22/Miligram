@@ -46,6 +46,28 @@
         </div>
       </div>
 
+      <div class="card problem">
+        <h3>The problem in Milton</h3>
+        <div class="stats">
+          <div class="stat">
+            <div class="stat-value">+20.7%</div>
+            <div class="stat-label">Milton's population grew from 110,128 to 132,979 between the 2016 and 2021 censuses.</div>
+            <small class="source">Statistics Canada 2021 census, via Halton Region</small>
+          </div>
+          <div class="stat">
+            <div class="stat-value">2½ years</div>
+            <div class="stat-label">for just the first phase of widening Britannia Rd to six lanes (September 2019 to February 2022). Derry Rd's widening is planned for 2031. Widening takes years.</div>
+            <small class="source">Halton Region, via Insauga (2022); Halton Region capital plan</small>
+          </div>
+          <div class="stat">
+            <div class="stat-value">By car</div>
+            <div class="stat-label">is the most common way Halton kids aged 3 to 17 got to school in 2019, and those trips all land in the half hour before the bell.</div>
+            <small class="source">Halton Region, Active transportation among children and youth (2024)</small>
+          </div>
+        </div>
+        <p class="hint"><strong>Who feels it:</strong> commuters, parents on the school run, students, and everyone who just moved to Milton.</p>
+      </div>
+
       <p class="demo-note"><span data-icon="alert"></span> The reports below are <strong>sample reports</strong> we wrote for the demo. Anything you post is saved only in your own browser.</p>
 
       <!-- Form for posting a new gram -->
@@ -63,7 +85,7 @@
 
       <!-- Filters -->
       <div class="filters">
-        <input id="search" type="search" placeholder="Search reports…" aria-label="Search reports" />
+        <input id="search" type="search" placeholder="Search by words or road…" aria-label="Search reports" />
         <select id="filter-category" aria-label="Filter by kind"></select>
         <select id="sort" aria-label="Sort">
           <option value="weight">Heaviest first</option>
@@ -73,7 +95,7 @@
 
       <!-- The list of grams gets drawn here by script.js -->
       <ul id="gram-list" class="gram-list"></ul>
-      <p id="empty-msg" class="empty hidden">No reports match. Be the first to post one!</p>
+      <p id="empty-msg" class="empty hidden">No reports match your search or filter.</p>
     </section>
 
     <!-- ===== VIEW 2: HOT SPOTS ===== -->
@@ -81,7 +103,8 @@
       <div class="hero">
         <h2>Where does the weight pile up?</h2>
         <p>Every +1 mg is added to its road. The longer the bar, the more people
-           are stuck with the same problem. This is the evidence the Town can act on.</p>
+           are stuck with the same problem. Right now these bars come from the sample reports,
+           but this is the kind of evidence the Town could act on.</p>
       </div>
       <div class="card">
         <h3>On the map</h3>
@@ -110,14 +133,22 @@
 
       <div class="card">
         <h3>Milton scenarios</h3>
-        <div id="preset-row" class="preset-row"></div>
-        <p id="preset-note" class="hint preset-note"></p>
+        <div id="scenario-row" class="scenario-row"></div>
+        <p id="scenario-note" class="hint scenario-note"></p>
       </div>
 
       <div class="card">
         <label for="sim-road" class="field-label">Road</label>
         <select id="sim-road"></select>
         <p id="sim-road-note" class="hint"></p>
+
+        <div class="presets">
+          <span class="field-label">Try a quick fix:</span>
+          <button type="button" class="btn ghost preset" data-carpool="10" data-active="0" data-shift="0"><span data-icon="users"></span> 1 in 10 share a ride</button>
+          <button type="button" class="btn ghost preset" data-carpool="0" data-active="10" data-shift="0"><span data-icon="bike"></span> 1 in 10 walk, bike or bus</button>
+          <button type="button" class="btn ghost preset" data-carpool="0" data-active="0" data-shift="25"><span data-icon="clock"></span> 1 in 4 shift 30 min</button>
+          <button type="button" class="btn ghost preset" data-carpool="10" data-active="5" data-shift="10">All three, small</button>
+        </div>
 
         <div class="slider-row">
           <label for="slider-carpool"><span data-icon="users"></span> Share a ride: <strong id="value-carpool">0%</strong> of drivers</label>
@@ -160,8 +191,9 @@
 
       <div class="card">
         <h3>The result</h3>
-        <p id="sim-headline" class="headline"></p>
+        <p id="sim-headline" class="headline" aria-live="polite"></p>
         <p id="sim-subline" class="subline"></p>
+        <p id="sim-excess" class="insight"></p>
         <p class="hint">Based on our own estimated numbers, not real traffic counts. The point is how the jam <em>reacts</em> to small changes.</p>
         <div class="stats">
           <div class="stat">
@@ -254,8 +286,8 @@
     <section id="view-about" class="view">
       <div class="card about">
         <h2>Why Miligram?</h2>
-        <p><strong>The problem:</strong> Milton has grown faster than its roads. Most people drive,
-          and most of them drive at the same time. Widening roads takes years and costs millions.</p>
+        <p><strong>The problem:</strong> Milton has grown fast, and its roads, buses and trains are still catching up.
+          Most commuters drive, and they all drive at about the same time. Widening roads takes years.</p>
         <p><strong>Our idea:</strong> a jam isn't caused by all the cars. It's caused by the
           <em>last few</em> cars that push a road over its limit. So we don't need everyone to change.
           We need a small share of people to change one small thing.</p>
@@ -266,6 +298,39 @@
           <li><strong>Simulator:</strong> shows when a jam clears if a few drivers carpool, walk, bike, bus, or shift their trip.</li>
           <li><strong>Pledge:</strong> people commit to one small change, get a "morning dose" card, and the trips saved add up towards the tipping point.</li>
         </ol>
+
+        <h3>How is this different from what exists?</h3>
+        <table class="compare">
+          <thead>
+            <tr><th>What exists</th><th>What it does</th><th>What Miligram adds</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Navigation apps</td>
+              <td>Send <em>you</em> around a jam.</td>
+              <td>That can just move the jam to another road. We show how to make it smaller.</td>
+            </tr>
+            <tr>
+              <td>Complaint forms and phone calls</td>
+              <td>Each complaint is one person's note.</td>
+              <td>+1 mg lets neighbours add weight, so the town can see which problem affects the most people.</td>
+            </tr>
+            <tr>
+              <td>Widening roads</td>
+              <td>Adds lanes, over years.</td>
+              <td>A small change by a few drivers helps right away, and it can be done alongside widening.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Our approach, and its limits</h3>
+        <ul>
+          <li><strong>Why a simple model:</strong> we used a queue model that every student on the team can explain line by line.</li>
+          <li><strong>What's estimated:</strong> the road capacities and arrival counts in the simulator are our own estimates, and the reports and pledge counts are sample data. What's real is how a jam <em>reacts</em> to a small change.</li>
+          <li><strong>What it leaves out:</strong> drivers switching routes, crashes, traffic light timing, and people who start driving because the road clears.</li>
+          <li><strong>Next step:</strong> a shared database so everyone sees the same reports, and real traffic counts from Halton Region.</li>
+        </ul>
+
         <p><strong>The name:</strong> <em>Mil</em>ton + <em>gram</em>. A milligram is tiny. So is one car.
           Together they weigh a lot.</p>
         <p><strong>Built with:</strong> HTML, CSS and plain JavaScript, with no libraries. The map is drawn as SVG and the

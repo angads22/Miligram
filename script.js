@@ -6,13 +6,15 @@
    that push a road over its limit. So small changes by a few
    people can fix it.
 
-   What the site does:
+   What the site does (six pages):
    1. Reports:   people post traffic problems ("grams") and add weight (+1 mg).
    2. Hot Spots: the weight is added up per road, on charts and on a map of Milton.
    3. Simulator: shows what happens when a few drivers change their trip,
                  including the exact time the jam clears.
    4. Pledge:    people commit to one small change and get a "dose" card.
-   5. Everything is saved in localStorage so it survives a refresh.
+   5. Facts:     flip cards that explain why small changes work (with sources).
+   6. Why?:      the idea, how it differs from what exists, and its limits.
+   Everything you post or pledge is saved in localStorage so it survives a refresh.
    ========================================================= */
 
 // ---------- 1. Constant data ----------
@@ -139,7 +141,7 @@ const SIM_ROADS = [
 const SIM_MAP_IDS = ["derry", "thompson", "school", "main", "britannia"];
 
 // One-click scenarios for the simulator. road = position in SIM_ROADS, the rest are slider values (%).
-const PRESETS = [
+const SCENARIOS = [
   { label: "The 5% tipping point", icon: "scissors", road: 0, carpool: 0, active: 5, shift: 0,
     note: "Just 5 in every 100 Derry Rd drivers walk, bike or take the bus instead." },
   { label: "School bell rush", icon: "school", road: 2, carpool: 10, active: 20, shift: 0,
@@ -223,6 +225,7 @@ const HEAVY_THRESHOLD = 25; // grams this heavy get a red border
 // Simulator settings
 const SLOT_MINUTES = 15;   // each time slot is 15 minutes long
 const START_HOUR = 6;      // the morning starts at 6:00
+const SHIFT_SLOTS = 2;     // a 30-minute shift is 2 slots of 15 minutes
 const CARS_PER_ICON = 10;  // in the animation, one car icon stands for 10 cars
 const PLAY_SPEED = 700;    // milliseconds between steps of the animation
 
@@ -242,13 +245,36 @@ let playTimer = null;   // the timer while the animation is playing
 // ---------- 3. Saving & loading ----------
 
 // Load grams from localStorage, or use the seed data the first time.
+// Read one saved item. If it is missing, damaged, or the browser blocks storage,
+// give back the fallback instead of crashing, so the page always loads.
+function readSaved(key, fallback) {
+  try {
+    const text = localStorage.getItem(key);
+    if (text === null) return fallback;
+    return JSON.parse(text);
+  } catch (error) {
+    return fallback;
+  }
+}
+
+// A saved report is only trusted if it has every field the page needs.
+// (Without this check, damaged saved data could break the whole page.)
+function isValidGram(g) {
+  return Boolean(g) &&
+    typeof g.id === "string" &&
+    typeof g.text === "string" &&
+    typeof g.category === "string" &&
+    typeof g.road === "string" &&
+    Number.isFinite(g.weight) &&
+    Number.isFinite(g.createdAt);
+}
+
 function loadGrams() {
-  const saved = localStorage.getItem(GRAMS_KEY);
-  if (saved) {
-    const savedGrams = JSON.parse(saved);
+  const saved = readSaved(GRAMS_KEY, null);
+  if (Array.isArray(saved) && saved.every(isValidGram)) {
     // Older saves had an emoji in front of the category ("🚗 Rush-hour jam"). Remove it.
-    savedGrams.forEach((g) => { g.category = g.category.replace(/^[^A-Za-z]+/, ""); });
-    return savedGrams;
+    saved.forEach((g) => { g.category = g.category.replace(/^[^A-Za-z]+/, ""); });
+    return saved;
   }
 
   // First visit: copy the seed grams, giving each an id and a fake "posted" time
@@ -269,26 +295,32 @@ function loadGrams() {
 
 // Load pledge counts, or copy the seed counts the first time.
 function loadPledgeCounts() {
-  const saved = localStorage.getItem(PLEDGE_COUNTS_KEY);
-  if (saved) return JSON.parse(saved);
-
+  // Start from the sample counts, then use any saved number we can trust
   const counts = {};
-  PLEDGES.forEach((p) => { counts[p.id] = SEED_PLEDGE_COUNTS[p.id]; });
+  const saved = readSaved(PLEDGE_COUNTS_KEY, {});
+  PLEDGES.forEach((p) => {
+    counts[p.id] = SEED_PLEDGE_COUNTS[p.id];
+    if (saved && typeof saved[p.id] === "number") counts[p.id] = saved[p.id];
+  });
   return counts;
 }
 
 // Load a saved list (used for my votes and my pledges). Empty list if nothing is saved.
 function loadList(key) {
-  const saved = localStorage.getItem(key);
-  if (saved) return JSON.parse(saved);
+  const saved = readSaved(key, []);
+  if (Array.isArray(saved)) return saved;
   return [];
 }
 
 function save() {
-  localStorage.setItem(GRAMS_KEY, JSON.stringify(grams));
-  localStorage.setItem(VOTES_KEY, JSON.stringify(myVotes));
-  localStorage.setItem(PLEDGE_COUNTS_KEY, JSON.stringify(pledgeCounts));
-  localStorage.setItem(MY_PLEDGES_KEY, JSON.stringify(myPledges));
+  try {
+    localStorage.setItem(GRAMS_KEY, JSON.stringify(grams));
+    localStorage.setItem(VOTES_KEY, JSON.stringify(myVotes));
+    localStorage.setItem(PLEDGE_COUNTS_KEY, JSON.stringify(pledgeCounts));
+    localStorage.setItem(MY_PLEDGES_KEY, JSON.stringify(myPledges));
+  } catch (error) {
+    // Storage is blocked or full. The site still works, it just won't remember after a refresh.
+  }
 }
 
 
@@ -479,7 +511,13 @@ function handleSubmit(event) {
 
   const textBox = document.getElementById("gram-text");
   const text = textBox.value.trim();
-  if (!text) return;
+  if (!text) {
+    alert("Write a short report first."); // the box only had spaces
+    textBox.value = "";
+    updateCharCount();
+    textBox.focus();
+    return;
+  }
 
   const newGram = {
     id: "g-" + Date.now(),
@@ -496,7 +534,9 @@ function handleSubmit(event) {
 
   textBox.value = "";
   updateCharCount();
-  document.getElementById("sort").value = "new"; // show it right away
+  document.getElementById("sort").value = "new";   // show it right away:
+  document.getElementById("search").value = "";    // newest first,
+  document.getElementById("filter-category").value = ""; // with no search or filter hiding it
   renderReports();
 }
 
@@ -669,24 +709,38 @@ function applyChanges(road, carpool, active, shift) {
   // Step 1: take cars off the road
   const fewerCars = [];
   road.arrivals.forEach((cars) => {
-    cars = cars - cars * (active / 100);      // these people aren't driving at all
-    cars = cars - cars * (carpool / 100) / 2; // two people share one car, so half of these cars vanish
+    const walkers = cars * (active / 100);     // these drivers walk, bike or bus instead
+    cars = cars - walkers;                     // so their cars leave the road completely
+    const carpoolers = cars * (carpool / 100); // these drivers share rides
+    cars = cars - carpoolers / 2;              // two people per car, so half of those cars vanish
     fewerCars.push(cars);
   });
 
-  // Step 2: in every slot that is over the limit, some drivers move their trip
-  // 30 minutes (2 slots) away. Half go earlier and half go later.
+  // Step 2: in every slot that is over the limit TODAY, some drivers move their trip
+  // 30 minutes away (SHIFT_SLOTS slots). Half go earlier and half go later.
+  // (Some may land in another busy slot, which is why shifting helps less than removing cars.)
+  // We skip the first and last 2 slots so there is always a slot to move to.
   const result = fewerCars.slice(); // slice() makes a copy we can change
-  for (let i = 2; i < fewerCars.length - 2; i++) {
+  for (let i = SHIFT_SLOTS; i < fewerCars.length - SHIFT_SLOTS; i++) {
     const tooBusy = road.arrivals[i] > road.capacity;
     if (tooBusy) {
       const movers = fewerCars[i] * (shift / 100);
       result[i] -= movers;
-      result[i - 2] += movers / 2;
-      result[i + 2] += movers / 2;
+      result[i - SHIFT_SLOTS] += movers / 2;
+      result[i + SHIFT_SLOTS] += movers / 2;
     }
   }
   return result;
+}
+
+// How many cars arrive over the limit? In every slot where more cars arrive than the road
+// can pass, count the extra ones. Those extra cars are what makes the whole jam.
+function carsOverLimit(arrivals, capacity) {
+  let extra = 0;
+  arrivals.forEach((cars) => {
+    if (cars > capacity) extra += cars - capacity;
+  });
+  return extra;
 }
 
 // Every car still waiting at the end of a slot has lost about 15 minutes.
@@ -706,19 +760,21 @@ function longestWait(queues, capacity) {
 // Returns null if there was never a jam, and Infinity if it is still jammed at the end of the morning.
 function jamClearMinute(queues, arrivals, capacity) {
   let lastJammedSlot = -1;
-  queues.forEach((q, i) => { if (q > 0) lastJammedSlot = i; });
+  queues.forEach((q, i) => { if (q >= 1) lastJammedSlot = i; }); // less than one whole car is not a line
   if (lastJammedSlot === -1) return null;
   if (lastJammedSlot === queues.length - 1) return Infinity;
 
   // At the end of the last jammed slot, `left` cars are still waiting.
   // In the next slot the road passes `capacity` cars but only `arrivals` new ones come,
   // so the line shrinks by (capacity - arrivals) cars every 15 minutes.
-  // Example: 60 cars left, shrinking by 120 per 15 minutes -> empty after 60 / 120 = half the slot = 7.5 minutes.
+  // Example: 140 cars left, shrinking by 150 per 15 minutes -> empty after 140 / 150 of the slot = 14 minutes.
   const nextSlot = lastJammedSlot + 1;
   const left = queues[lastJammedSlot];
   const shrinkPerSlot = capacity - arrivals[nextSlot];
+  let fraction = left / shrinkPerSlot;
+  if (fraction > 1) fraction = 1; // a leftover of under one car can make this a tiny bit over 1
   const slotStart = START_HOUR * 60 + nextSlot * SLOT_MINUTES;
-  return slotStart + left / shrinkPerSlot * SLOT_MINUTES;
+  return slotStart + fraction * SLOT_MINUTES;
 }
 
 // Show a jam-clear minute as text, e.g. "8:36 AM"
@@ -782,13 +838,29 @@ function renderSim() {
   let waitCut = 0;
   if (hoursBefore > 0) waitCut = Math.round((hoursBefore - hoursAfter) / hoursBefore * 100);
 
+  // Say "the jam disappears" only when the result box agrees ("no jam").
+  // If some line is left, never claim a full 100%: cap it at 99%.
+  if (waitCut > 99) waitCut = 99;
+  let result = waitCut + "% less time stuck in traffic.";
+  if (clearAfter === null && hoursBefore > 0) result = "the jam disappears.";
+
   if (noChange) {
     setText("sim-subline", "Move a slider or pick a Milton scenario to see what a small change does.");
   } else if (s.carpool === 0 && s.active === 0) {
     // Only the "shift" slider is used: same number of cars, just spread out over the morning
-    setText("sim-subline", "Same number of cars, just spread out: " + waitCut + "% less time stuck in traffic.");
+    setText("sim-subline", "Same number of cars, just spread out: " + result);
   } else {
-    setText("sim-subline", "Only " + carsCut + "% fewer cars, but " + waitCut + "% less time stuck in traffic.");
+    const fewerCars = carsCut === 0 ? "Barely any fewer cars" : "Only " + carsCut + "% fewer cars";
+    setText("sim-subline", fewerCars + ", but " + result);
+  }
+
+  // The key insight: only a small share of the cars is "extra"
+  const extraCars = Math.round(carsOverLimit(road.arrivals, road.capacity));
+  const extraPercent = Math.round(extraCars / carsBefore * 100);
+  if (extraCars === 0) {
+    setText("sim-excess", "Today this road never goes over its limit, so there is no jam to fix.");
+  } else {
+    setText("sim-excess", "Today, " + extraCars + " of the " + Math.round(carsBefore) + " cars (" + extraPercent + "%) arrive over the road's limit. Those extra cars are the whole jam.");
   }
 
   renderMath(road, newArrivals);
@@ -902,7 +974,7 @@ function renderSimMap() {
 
     const pick = () => {
       document.getElementById("sim-road").value = i;
-      setText("preset-note", "");
+      setText("scenario-note", "");
       renderSim();
     };
     [shape, badge].forEach((part) => {
@@ -913,22 +985,23 @@ function renderSimMap() {
   });
 }
 
-// One-click scenario: pick the road and set the three sliders
-function applyPreset(preset) {
-  document.getElementById("sim-road").value = preset.road;
-  document.getElementById("slider-carpool").value = preset.carpool;
-  document.getElementById("slider-active").value = preset.active;
-  document.getElementById("slider-shift").value = preset.shift;
-  setText("preset-note", preset.note);
+// One-click Milton scenario: pick the road AND set the three sliders
+// (the "quick fix" buttons further down only set the sliders, on whatever road is picked)
+function applyScenario(scenario) {
+  document.getElementById("sim-road").value = scenario.road;
+  document.getElementById("slider-carpool").value = scenario.carpool;
+  document.getElementById("slider-active").value = scenario.active;
+  document.getElementById("slider-shift").value = scenario.shift;
+  setText("scenario-note", scenario.note);
   renderSim();
 }
 
-function renderPresets() {
-  const row = document.getElementById("preset-row");
-  PRESETS.forEach((preset) => {
-    const btn = iconText("button", "preset", preset.icon, preset.label);
+function renderScenarios() {
+  const row = document.getElementById("scenario-row");
+  SCENARIOS.forEach((scenario) => {
+    const btn = iconText("button", "scenario", scenario.icon, scenario.label);
     btn.type = "button";
-    btn.addEventListener("click", () => applyPreset(preset));
+    btn.addEventListener("click", () => applyScenario(scenario));
     row.appendChild(btn);
   });
 }
@@ -973,13 +1046,13 @@ function drawLane(id, carsWaiting) {
   const lane = document.getElementById(id);
   lane.innerHTML = "";
 
-  const iconCount = Math.ceil(carsWaiting / CARS_PER_ICON);
-  if (iconCount === 0) {
+  const cars = Math.floor(carsWaiting); // whole cars only, so the number and the icons agree
+  if (cars === 0) {
     lane.append(icon("checkCircle"), el("span", "lane-text", "Traffic is flowing"));
     return;
   }
+  const iconCount = Math.ceil(cars / CARS_PER_ICON); // one car icon for every 10 cars
   for (let i = 0; i < iconCount; i++) lane.appendChild(icon("car"));
-  const cars = Math.round(carsWaiting);
   lane.appendChild(el("span", "lane-text", cars + (cars === 1 ? " car waiting" : " cars waiting")));
 }
 
@@ -1007,11 +1080,12 @@ function togglePlay() {
   setPlayButton(true);
 
   playTimer = setInterval(() => {
-    if (slider.value === slider.max) {
-      stopPlay();
+    const slot = Number(slider.value); // slider values are text, so turn it into a number
+    if (slot >= Number(slider.max)) {
+      stopPlay(); // reached the last slot
       return;
     }
-    slider.value = Number(slider.value) + 1;
+    slider.value = slot + 1;
     renderLanes();
   }, PLAY_SPEED);
 }
@@ -1022,11 +1096,21 @@ function stopPlay() {
   setPlayButton(false);
 }
 
+// Quick-fix buttons: each button carries its slider values in data-carpool, data-active and data-shift.
+// Clicking one sets the three sliders to those numbers and re-runs the model.
+function applyPreset(button) {
+  document.getElementById("slider-carpool").value = button.dataset.carpool;
+  document.getElementById("slider-active").value = button.dataset.active;
+  document.getElementById("slider-shift").value = button.dataset.shift;
+  setText("scenario-note", ""); // a Milton scenario's description no longer matches the sliders
+  renderSim();
+}
+
 function resetSliders() {
   document.getElementById("slider-carpool").value = 0;
   document.getElementById("slider-active").value = 0;
   document.getElementById("slider-shift").value = 0;
-  setText("preset-note", "");
+  setText("scenario-note", "");
   renderSim();
 }
 
@@ -1241,7 +1325,15 @@ function renderFacts() {
 
     const flip = el("div", "flip");
     flip.appendChild(inner);
+    flip.tabIndex = 0;                 // lets the Tab key reach the card
+    flip.setAttribute("role", "button"); // tells screen readers it can be pressed
     flip.addEventListener("click", () => flip.classList.toggle("flipped"));
+    flip.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault(); // stop the space bar from scrolling the page
+        flip.classList.toggle("flipped");
+      }
+    });
     grid.appendChild(flip);
   });
 }
@@ -1253,7 +1345,10 @@ function showView(name) {
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
   document.getElementById("view-" + name).classList.add("active");
-  document.querySelector('.tab[data-view="' + name + '"]').classList.add("active");
+  document.querySelectorAll(".tab").forEach((t) => {
+    if (t.dataset.view === name) t.classList.add("active");
+  });
+  if (name !== "sim") stopPlay(); // don't leave the animation running on another page
   window.scrollTo(0, 0);
 }
 
@@ -1263,10 +1358,14 @@ function showView(name) {
 // Wipe saved data and go back to the sample data
 function resetDemo() {
   if (!confirm("Erase all reports, votes and pledges and go back to the demo data?")) return;
-  localStorage.removeItem(GRAMS_KEY);
-  localStorage.removeItem(VOTES_KEY);
-  localStorage.removeItem(PLEDGE_COUNTS_KEY);
-  localStorage.removeItem(MY_PLEDGES_KEY);
+  try {
+    localStorage.removeItem(GRAMS_KEY);
+    localStorage.removeItem(VOTES_KEY);
+    localStorage.removeItem(PLEDGE_COUNTS_KEY);
+    localStorage.removeItem(MY_PLEDGES_KEY);
+  } catch (error) {
+    // Storage is blocked: nothing was saved, so nothing needs wiping.
+  }
   grams = loadGrams();
   myVotes = [];
   pledgeCounts = loadPledgeCounts();
@@ -1298,17 +1397,20 @@ function init() {
   document.getElementById("cta-sim").addEventListener("click", () => showView("sim"));
 
   // Simulator. Moving a slider by hand clears the scenario description, because it no longer matches.
-  const changedByHand = () => { setText("preset-note", ""); renderSim(); };
+  const changedByHand = () => { setText("scenario-note", ""); renderSim(); };
   document.getElementById("time-slider").max = SIM_ROADS[0].arrivals.length - 1; // last slot
   document.getElementById("sim-road").addEventListener("change", changedByHand);
   document.getElementById("slider-carpool").addEventListener("input", changedByHand);
   document.getElementById("slider-active").addEventListener("input", changedByHand);
   document.getElementById("slider-shift").addEventListener("input", changedByHand);
   document.getElementById("sim-reset").addEventListener("click", resetSliders);
+  document.querySelectorAll(".preset").forEach((button) =>
+    button.addEventListener("click", () => applyPreset(button))
+  );
   document.getElementById("time-slider").addEventListener("input", renderLanes);
   document.getElementById("play-btn").addEventListener("click", togglePlay);
   document.getElementById("cta-pledge").addEventListener("click", () => showView("pledge"));
-  renderPresets();
+  renderScenarios();
 
   // Dose card pop-up
   document.getElementById("dose-close").addEventListener("click", () => document.getElementById("dose-dialog").close());
