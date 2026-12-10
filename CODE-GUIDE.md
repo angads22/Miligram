@@ -133,6 +133,7 @@ In the 8:00 slot, 540 cars arrive and the road passes 450, so the line grows fro
   1. *Walk/bike/bus %*: those drivers' cars leave the road.
   2. *Carpool %*: of the cars that are left, that share of drivers pair up, so those cars are **halved**. A carpool slider of 10% removes only **5%** of the cars.
   3. *Shift %*: in every slot that is over capacity **today** (except the first two and last two slots of the morning, so there is always a slot to move to), that share of the cars moves 30 minutes earlier and later, half each way. Some of them land in other busy slots, which is why shifting helps less than removing cars. The total number of cars doesn't change.
+- `tippingPoint(road)`: the number the idea promises. It tries 0%, 1%, 2%... of drivers walking, biking or taking the bus, runs the same `applyChanges` and `simulate` each time, and stops at the first percentage where `jamEnd` says "no jam". On Derry that is **17%** (about 1 in 6), on Thompson 19%, on the school drop-off zone 37%. `renderSim` shows it under the headline and `computeHome` shows it on Home. Nothing new in the model: it just asks the existing functions the question over and over.
 - `carsOverLimit(arrivals, capacity)`: in every slot where more cars arrive than the road can pass, add up the extra ones. For Derry that's 10 + 50 + 80 + 90 + 60 + 10 = **300 cars out of 5,990 (5%)**. Only those extra cars make the jam, which is why it's so sensitive.
 - `hoursLost(queues)`: add up the line at the end of every slot, then multiply by 15 minutes. For Derry that's 1,420 car-slots × 0.25 h = **355 hours** in total, for **all drivers together**. It isn't per person, and the same waiting car is counted once for every slot it waits.
 - `longestWait(queues, capacity)`: biggest line ÷ capacity × 15 minutes. On Derry the longest line is 300 cars, and 450 get through every 15 minutes, so the last car in it waits 300/450 of 15 minutes = **10 minutes**.
@@ -170,6 +171,7 @@ Small tools for movement. Every one of them checks `reducedMotion` first: if the
 - `createLights()` and `drawLights()` paint the soft glowing circles drifting across the dark Home opening, like headlights at night. `globalCompositeOperation = "lighter"` makes overlapping lights add up and glow brighter.
 
 ### Section 13: Home page (landing page and the previews)
+- `computeHome()` also calls `tippingPoint` and writes it into the "Miligram answers" card (`home-tipping`).
 - `computeHome()` runs the model for Derry Rd twice: today, and with 10% of drivers walking, biking or taking the bus. That gives the four big numbers (5%, 86%, 355 h, 50 h). They come from the **same functions as the Simulator**, so the Home page can never disagree with it.
 - `playHomeStats()` counts those numbers up from zero (`countTo`).
 - `setHomeSlot(slot)` shows one moment of the morning on the three Home roads and on the dashboard. `startHome()` calls it every 900 ms, stepping through the 16 time slots and then pausing for three steps before looping. `stopHome()` stops it.
@@ -189,7 +191,7 @@ Runs once when the page loads: swaps the `data-icon` spans for icons, fills the 
 
 **Why does a small change fix so much?** Near the limit, the line is made of the *extra* cars. On Derry the road can pass 450 per slot, but up to 540 want to, and only 300 of the 5,990 cars (5%) are over the limit. If 10% of the cars disappear (walking, biking or the bus), the 540-car peak drops to 486, which is only a little over the limit, and the longest line shrinks from 300 cars to 72. Cutting about 17% (450 ÷ 540) would make the peak fit entirely.
 
-**Is the 86% number real?** It comes from **our estimated inputs**, not a measurement. On Derry, 10% of drivers walking, biking or taking the bus cuts the total jam time from 355 h to about 50 h. What's real is the *shape*: a road just past its limit makes a line that grows fast, so a small cut helps a lot. The US Federal Highway Administration says the same thing about removing as little as 5% of vehicles (Facts page). We say all this on the page.
+**Is the 86% number real?** It comes from **our estimated inputs**, not a measurement. We tested how much it depends on them: if Derry's capacity is anywhere from 400 to 500 cars per 15 minutes, 1 in 10 walking, biking or taking the bus still cuts the jam time by 65% to 100% (65% at 400, 74% at 425, 86% at 450, 98% at 475, 100% at 500), and with 5% more cars arriving it is still 75%. The exact percentage moves; the conclusion does not. On Derry, 10% of drivers walking, biking or taking the bus cuts the total jam time from 355 h to about 50 h. What's real is the *shape*: a road just past its limit makes a line that grows fast, so a small cut helps a lot. The US Federal Highway Administration says the same thing about removing as little as 5% of vehicles (Facts page). We say all this on the page.
 
 **Why does carpooling at 10% only give 52%?** Two people in one car removes one car, not two, so 10% of drivers carpooling is only 5% fewer cars. Walking removes the whole car, so 10% is 10% fewer cars.
 
@@ -223,4 +225,12 @@ Runs once when the page loads: swaps the `data-icon` spans for icons, fills the 
 
 **How does sorting work?** `sort((a, b) => b.weight - a.weight)`: when the result is positive, `b` goes first, so the heaviest is first.
 
-**What would you build next?** A shared database so everyone sees the same reports, real traffic counts from Halton Region, and a map of Milton's roads.
+**5% of cars make the jam, but 17% have to change. What does "small" mean?** The 5% is how many cars arrive over the limit (300 of 5,990). To remove them, the drivers who switch are spread across the whole morning, not only the peak, so more than 5% have to change: 17% on Derry (about 1 in 6), 19% on Thompson, 37% at the school zone. "Small" means far fewer than everyone and far less than building lanes. The school zone is our hard case: 1 in 10 still cuts its jam time by 45% (83 h to 45 h) but does not remove it.
+
+**Who is this for, and what changes in the real world?** Today nothing changes in the real world: reports and pledges stay in each person's browser, and the numbers are estimates. It is a working prototype. It is built for people who can act on it: the Town of Milton, Halton Region, schools and employers could use the Hot Spots list and the tipping point to decide where to ask for a small change. **We have not partnered with any of them.**
+
+**Will it use a traffic API and GPS?** That is the plan, and it is not built. The site is plain HTML, CSS and JavaScript with no server. A public traffic data API would replace our estimated road numbers with measured ones. For jams to be found automatically, like Google Maps does, the app would use phone location (the browser's Geolocation feature, only with permission) and combine many phones on a server, so nobody has to log a jam by hand. Location would be opt-in, anonymous and combined, never tracking one person. We say "planned" on the page for each of these.
+
+**How can +1 mg add up across neighbours if it is all in localStorage?** Today it does not: each browser keeps its own copy, so a second visitor sees only the sample reports. We built the one-browser version to show how the weights, Hot Spots and the phone preview would work. Sharing needs a server, which is part of the plan above. `myVotes` stops you voting twice in one browser, but clearing browser data resets it.
+
+**What would you build next?** A traffic data API for real starting numbers, phone location (with permission) so jams are found automatically, a shared database so everyone sees the same reports, and a ranked list for the Town.

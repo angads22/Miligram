@@ -6,7 +6,8 @@
    that push a road over its limit. So small changes by a few
    people can fix it.
 
-   What the site does (six pages):
+   What the site does (seven pages):
+   0. Home:      the landing page: big numbers, a phone preview, animated roads, a dashboard concept.
    1. Reports:   people post traffic problems ("grams") and add weight (+1 mg).
    2. Hot Spots: the weight is added up per road.
    3. Simulator: shows what happens when a few drivers change their trip.
@@ -209,8 +210,8 @@ function isValidGram(g) {
   return Boolean(g) &&
     typeof g.id === "string" &&
     typeof g.text === "string" &&
-    typeof g.category === "string" &&
-    typeof g.road === "string" &&
+    CATEGORIES.includes(g.category) &&   // a made-up category or road would show up as a broken bar
+    ROADS.includes(g.road) &&
     Number.isFinite(g.weight) &&
     Number.isFinite(g.createdAt);
 }
@@ -246,7 +247,7 @@ function loadPledgeCounts() {
   const saved = readSaved(PLEDGE_COUNTS_KEY, {});
   PLEDGES.forEach((p) => {
     counts[p.id] = SEED_PLEDGE_COUNTS[p.id];
-    if (saved && typeof saved[p.id] === "number") counts[p.id] = saved[p.id];
+    if (saved && Number.isInteger(saved[p.id]) && saved[p.id] >= 0) counts[p.id] = saved[p.id]; // a whole number, not negative
   });
   return counts;
 }
@@ -492,7 +493,7 @@ function updateCharCount() {
 // Add up weight per group. key is "road" or "category".
 // Returns a list like [{ label: "Derry Rd", value: 76 }, ...], heaviest first.
 function weightBy(key) {
-  const totals = {}; // e.g. { "Derry Rd": 76, "Main St": 39 }
+  const totals = Object.create(null); // e.g. { "Derry Rd": 76, "Main St": 39 } (no built-in keys like "constructor")
   grams.forEach((g) => {
     const group = g[key];
     if (totals[group] === undefined) totals[group] = 0;
@@ -600,6 +601,16 @@ function applyChanges(road, carpool, active, shift) {
   return result;
 }
 
+// The tipping point: the smallest share of drivers who would have to walk, bike or take the bus
+// for the jam to disappear completely. We simply try 0%, 1%, 2% ... until no line is left.
+function tippingPoint(road) {
+  for (let percent = 0; percent <= 100; percent++) {
+    const queues = simulate(applyChanges(road, 0, percent, 0), road.capacity);
+    if (jamEnd(queues) === "no jam") return percent;
+  }
+  return 100;
+}
+
 // How many cars arrive over the limit? In every slot where more cars arrive than the road
 // can pass, count the extra ones. Those extra cars are what makes the whole jam.
 function carsOverLimit(arrivals, capacity) {
@@ -688,6 +699,8 @@ function renderSim() {
   // The key insight: only a small share of the cars is "extra"
   const extraCars = Math.round(carsOverLimit(road.arrivals, road.capacity));
   const extraPercent = Math.round(extraCars / carsBefore * 100);
+  const tip = tippingPoint(road);
+  setText("sim-tipping", tip === 0 ? "" : "To make the jam disappear completely, about " + tip + "% of drivers (1 in " + Math.round(100 / tip) + ") would need to walk, bike or take the bus.");
   if (extraCars === 0) {
     setText("sim-excess", "Today this road never goes over its limit, so there is no jam to fix.");
   } else {
@@ -929,13 +942,13 @@ function countTo(node, target, suffix) {
   const end = suffix || "";
   const from = Number(node.dataset.value) || 0; // the number is showing this right now
   node.dataset.value = target;
+  const myTween = ++tweenCounter;  // a newer count on the same node cancels the older one
+  node.tween = myTween;
   if (reducedMotion || from === target) {
     node.textContent = target + end;
     return;
   }
 
-  const myTween = ++tweenCounter;  // a newer count on the same node cancels this one
-  node.tween = myTween;
   const start = performance.now();
   const duration = Math.min(1100, 300 + Math.abs(target - from) * 8); // big jumps take a bit longer
 
@@ -968,7 +981,7 @@ function growBars(box) {
 // Fade things in as they scroll into view. We add the "reveal" class here instead of in the
 // HTML, so if this code ever failed the page would still be fully visible.
 function setupReveal() {
-  const items = document.querySelectorAll(".hero, .card, .section-head, .road-card, .step, .versus-card, .points li, .dash-wrap");
+  const items = document.querySelectorAll(".hero, .card, .section-head, .road-card, .step, .road-step, .versus-card, .points li, .dash-wrap");
   if (reducedMotion || !("IntersectionObserver" in window)) return;
 
   const watcher = new IntersectionObserver((entries) => {
@@ -1061,7 +1074,7 @@ function layoutRoad(road) {
   road.stopX = width - 64;                          // where the front car waits
   // Shrink the cars if the longest line would not fit (the cars sit in two lanes)
   const rows = Math.ceil(road.maxCars / 2);
-  road.scale = Math.min(1, (road.stopX - 24) / (rows * CAR_SPACING));
+  road.scale = Math.max(0.2, Math.min(1, (road.stopX - 24) / (rows * CAR_SPACING))); // never tiny or negative
   road.spacing = CAR_SPACING * road.scale;
   return true;
 }
@@ -1134,7 +1147,7 @@ function updateRoad(road, dt) {
   road.cars = road.cars.filter((car) => car.x < road.width + CAR_LENGTH);
 
   // No line at all? Let a few cars drive straight through so the road looks alive.
-  if (road.waiting === 0) {
+  if (road.waiting === 0 && !road.cars.some((car) => !car.leaving)) { // ...and nobody is still standing in line
     road.flowTimer -= dt;
     if (road.flowTimer <= 0) {
       const car = newCar(road, Math.floor(Math.random() * 2), -half);
@@ -1240,7 +1253,7 @@ function drawLights(dt) {
   const height = canvas.clientHeight;
   if (width === 0) return;                        // the Home page is hidden right now
   const dpr = window.devicePixelRatio || 1;
-  if (canvas.width !== Math.round(width * dpr)) {
+  if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
   }
@@ -1269,6 +1282,7 @@ function drawLights(dt) {
 // The animation loop. The browser calls this before every screen refresh.
 let lastFrame = 0;
 function animateRoads(now) {
+  requestAnimationFrame(animateRoads); // schedule the next picture first, so one error can not stop the animation
   const dt = Math.min(0.05, (now - lastFrame) / 1000); // seconds since the last picture (at most 0.05)
   lastFrame = now;
   if (activeView === "home") drawLights(dt);
@@ -1278,7 +1292,6 @@ function animateRoads(now) {
     updateRoad(road, dt);
     drawRoad(road);
   });
-  requestAnimationFrame(animateRoads);
 }
 
 
@@ -1308,7 +1321,9 @@ function computeHome() {
     cut: Math.round((hoursBefore - hoursAfter) / hoursBefore * 100),
     before: Math.round(hoursBefore),
     after: Math.round(hoursAfter),
+    tipping: tippingPoint(road),
   };
+  setText("home-tipping", "about " + homeNumbers.tipping + "% of drivers (1 in " + Math.round(100 / homeNumbers.tipping) + ")");
 }
 
 // Count the four big numbers up from zero
@@ -1347,15 +1362,17 @@ function updateCarPlay(slot) {
 
   setText("cp-time", slotTime(slot));
   setText("cp-count", waitingText(homeBefore[slot]));
-  setText("cp-delay", delayNow < 1 ? "No delay" : "+" + Math.round(delayNow) + " min");
+  const cars = homeBefore[slot];
+  const delayText = cars < 1 ? "No delay" : delayNow < 1 ? "Under 1 min" : "+" + Math.round(delayNow) + " min";
+  setText("cp-delay", delayText);
   setText("cp-cut", homeNumbers.cut + "% less time stuck");
-  setText("cp-meter-label", delayNow < 1 ? "No delay" : Math.round(delayNow) + " min");
+  setText("cp-meter-label", cars < 1 ? "No delay" : delayNow < 1 ? "Under 1 min" : Math.round(delayNow) + " min");
   document.getElementById("cp-meter-fill").style.width = Math.min(100, delayNow / 12 * 100) + "%"; // full bar = 12 minutes
 
   if (saved >= 1) {
     setText("cp-tip-title", "Leave 30 minutes later");
     setText("cp-tip-sub", "Saves about " + saved + " min on Derry Rd.");
-  } else if (delayNow >= 1) {
+  } else if (cars >= 1) {
     setText("cp-tip-title", "Share a ride or take the bus");
     setText("cp-tip-sub", "Fewer cars means a shorter line.");
   } else {
@@ -1480,10 +1497,10 @@ function showView(name) {
   activeView = name;
 
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
-  document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+  document.querySelectorAll(".tab").forEach((t) => { t.classList.remove("active"); t.removeAttribute("aria-current"); });
   document.getElementById("view-" + name).classList.add("active");
   document.querySelectorAll(".tab").forEach((t) => {
-    if (t.dataset.view === name) t.classList.add("active");
+    if (t.dataset.view === name) { t.classList.add("active"); t.setAttribute("aria-current", "page"); }
   });
   movePill();
 
@@ -1524,6 +1541,9 @@ function resetDemo() {
   myVotes = [];
   pledgeCounts = loadPledgeCounts();
   myPledges = [];
+  document.getElementById("search").value = "";            // a leftover search or filter would hide the reports
+  document.getElementById("filter-category").value = "";
+  document.getElementById("sort").value = "weight";
   renderReports();
   renderPledges();
   showView("feed");
@@ -1577,13 +1597,15 @@ function init() {
   // Home page: the phone's dots, and pausing the rotation while the mouse is over the phone
   document.querySelectorAll(".dot").forEach((dot) =>
     dot.addEventListener("click", () => {
-      setPhoneScreen(Number(dot.dataset.screen));
-      startPhone(); // restart the 4-second timer so the screen you picked stays a while
+      setPhoneScreen(Number(dot.dataset.screen)); // the rotation is paused while the pointer is over the dots
     })
   );
   const stage = document.querySelector(".phone-stage");
   stage.addEventListener("pointerenter", stopPhone);
   stage.addEventListener("pointerleave", () => { if (activeView === "home") startPhone(); });
+  const dots = document.querySelector(".phone-dots");   // the dots sit outside the phone, so pause for them too
+  dots.addEventListener("pointerenter", stopPhone);
+  dots.addEventListener("pointerleave", () => { if (activeView === "home") startPhone(); });
 
   // The four animated roads, and the chart that is built once
   roadBefore = createRoad("road-before", "sim", WARM_COLORS);
@@ -1607,7 +1629,7 @@ function init() {
   window.addEventListener("resize", () => {
     movePill();
     fitCarPlay();
-    if (reducedMotion) roads.forEach(showRoadNow);
+    if (reducedMotion) { roads.forEach(showRoadNow); drawLights(0); }
   });
   if (!reducedMotion) requestAnimationFrame(animateRoads); // start the road animation loop
 

@@ -127,12 +127,12 @@
             <div class="section-head">
               <span class="eyebrow">In the car</span>
               <h3>A nudge at the moment it matters.</h3>
-              <p>Imagine Miligram on the dashboard. It sees the line on Derry Rd, tells you what it costs, and shows the small change that would help.</p>
+              <p>Imagine Miligram on the dashboard. It would read the line on Derry Rd, tell you what it costs, and show the small change that would help.</p>
             </div>
             <ul class="points">
-              <li><strong>It reads the road.</strong>The same model as the simulator: how many cars are waiting right now.</li>
-              <li><strong>It prices the jam.</strong>Minutes of delay, so the cost of leaving at 8:30 is clear.</li>
-              <li><strong>It suggests one small change.</strong>Leave 30 minutes later, share a ride, or take the bus.</li>
+              <li><strong>It would read the road.</strong>The same model as the simulator: how many cars are waiting. Here it is replayed from our model, not live.</li>
+              <li><strong>It would price the jam.</strong>Minutes of delay, so the cost of leaving at 8:30 is clear.</li>
+              <li><strong>It would suggest one small change.</strong>Leave 30 minutes later, share a ride, or take the bus.</li>
             </ul>
             <p class="dash-note">A concept render in the style of a car's dashboard display. It is not a real CarPlay app.</p>
           </div>
@@ -225,9 +225,43 @@
             <div class="versus-card strong">
               <span class="eyebrow">Miligram answers</span>
               <h3>&ldquo;How many cars have to change before there is no jam?&rdquo;</h3>
-              <p>It works on the cause, not the route. For Derry Rd the answer is a small share of drivers, not everyone.</p>
+              <p>It works on the cause, not the route, and the answer goes to the people who can act on it, like the Town. For Derry Rd the answer is <strong id="home-tipping">a small share of drivers</strong>, not everyone.</p>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- Chapter 5: who it is for -->
+      <section class="chapter tint">
+        <div class="wrap">
+          <div class="section-head">
+            <span class="eyebrow dark">Who it is for</span>
+            <h3>Built for the Town, not just the driver.</h3>
+            <p>A map helps one driver get around a jam. Miligram is meant to help the people who can shrink it: the Town of Milton, Halton Region, schools and employers.</p>
+          </div>
+          <div class="roadmap">
+            <div class="road-step">
+              <span class="status built">Built</span>
+              <strong>The model</strong>
+              <span>Shows how few drivers have to change, using our own estimates, and ranks the worst roads.</span>
+            </div>
+            <div class="road-step">
+              <span class="status">Planned</span>
+              <strong>Real data to start from</strong>
+              <span>A public traffic data API would replace our estimates with measured counts.</span>
+            </div>
+            <div class="road-step">
+              <span class="status">Planned</span>
+              <strong>Jams found automatically</strong>
+              <span>Like Google Maps, the app would use phone location and GPS, with permission, to see where traffic slows. Nobody has to log it by hand.</span>
+            </div>
+            <div class="road-step">
+              <span class="status">Planned</span>
+              <strong>A ranked list for the Town</strong>
+              <span>Which roads to fix first and how many drivers it takes, ready for staff and council.</span>
+            </div>
+          </div>
+          <p class="fine-dark">Planned means not built yet. We have not partnered with the Town of Milton or Halton Region; this is how Miligram is designed to work with them. Location would be opt-in, anonymous and combined, never tracking one person.</p>
         </div>
       </section>
 
@@ -374,6 +408,7 @@
         <h3>The result</h3>
         <p id="sim-headline" class="headline" aria-live="polite"></p>
         <p id="sim-excess" class="insight"></p>
+        <p id="sim-tipping" class="insight"></p>
         <p class="hint">Based on our own estimated numbers, not real traffic counts. The point is how the jam <em>reacts</em> to small changes.</p>
         <div class="stats">
           <div class="stat">
@@ -458,6 +493,7 @@
         <p><strong>Our idea:</strong> a jam isn't caused by all the cars. It's caused by the
           <em>last few</em> cars that push a road over its limit. So we don't need everyone to change.
           We need a small share of people to change one small thing.</p>
+        <p><strong>Who it is for:</strong> drivers, and also the Town of Milton, Halton Region, schools and employers, who can actually ask for the small changes. We have not partnered with them. Miligram is built so they could act on it.</p>
         <p><strong>How Miligram does it:</strong></p>
         <ol>
           <li><strong>Reports:</strong> residents post where traffic is a problem and add weight with +1 mg.</li>
@@ -478,6 +514,11 @@
               <td data-label="What Miligram adds">That can just move the jam to another road. We show how to make it smaller.</td>
             </tr>
             <tr>
+              <td data-label="What exists">Traffic apps that use GPS</td>
+              <td data-label="What it does">Use phone location to show where traffic is slow right now, for the driver.</td>
+              <td data-label="What Miligram adds">We would use the same kind of location data (planned), but answer a different question for a different person: how many cars have to change, for the Town.</td>
+            </tr>
+            <tr>
               <td data-label="What exists">Complaint forms and phone calls</td>
               <td data-label="What it does">Each complaint is one person's note.</td>
               <td data-label="What Miligram adds">+1 mg lets neighbours add weight, so the town can see which problem affects the most people.</td>
@@ -495,7 +536,7 @@
           <li><strong>Why a simple model:</strong> we used a queue model that every student on the team can explain line by line.</li>
           <li><strong>What's estimated:</strong> the road capacities and arrival counts in the simulator are our own estimates, and the reports and pledge counts are sample data. What's real is how a jam <em>reacts</em> to a small change.</li>
           <li><strong>What it leaves out:</strong> drivers switching routes, crashes, traffic light timing, and people who start driving because the road clears.</li>
-          <li><strong>Next step:</strong> a shared database so everyone sees the same reports, and real traffic counts from Halton Region.</li>
+          <li><strong>Next steps (planned, not built):</strong> a public traffic data API for real starting numbers instead of our estimates; phone location and GPS, with permission, so jams are found automatically instead of reported by hand; and a shared database so everyone sees the same reports.</li>
         </ul>
 
         <p><strong>The name:</strong> <em>Mil</em>ton + <em>gram</em>. A milligram is tiny. So is one car.

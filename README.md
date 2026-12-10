@@ -12,6 +12,14 @@ A traffic jam isn't made by all the cars. It's made by the **last few** cars tha
 5. **Pledge:** people commit to one small change, and the trips taken out of the jam add up towards a goal.
 6. **Facts:** flip cards that explain why this works. Cards with a source were checked against it.
 
+## Who it is for, and where it goes next
+Navigation apps serve the driver in the car. Miligram is built for the people who can actually shrink a jam: the Town of Milton, Halton Region, schools and employers. Its answer is a ranked list of where a small change helps most, and how many drivers it takes (the *tipping point*). **We have not partnered with any of them.**
+
+**Planned, not built yet:**
+- A public traffic data API as the starting point, so the numbers are measured instead of our estimates.
+- Automatic jam detection from phone location and GPS, with permission (the way navigation apps do it), so people do not have to log every jam by hand. Location would be opt-in, anonymous and combined, never tracking one person.
+- A shared database, so everyone sees the same reports.
+
 ## Honest about the data
 - The **sample reports, pledge counts and simulator road numbers are demo data we wrote**. The site says so on the pages.
 - The simulator is a simplified model. What's real is *how a jam reacts* to small changes, not the exact percentages.

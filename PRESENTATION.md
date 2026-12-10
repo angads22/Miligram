@@ -92,7 +92,8 @@ If you're short on time, cut **Pledge** and **Why?** first. Never cut the Simula
    - Jam is gone by: **9:30 → 9:00**
 3. Press **1 in 10 share a ride**: **"Only 5% fewer cars, but 52% less time stuck in traffic."** Say: "Two people in one car means one car fewer, so 1 in 10 sharing is 5% fewer cars."
 4. Press **Play the morning**. The two roads (today above, with changes below) show the line of cars growing, peaking, and clearing. The cars you see are the model's number drawn as pictures (one picture is 10 cars).
-5. Switch the road to **School drop-off zone**. Say: "A school gate is the same idea. Almost everyone arrives in the same half hour."
+5. Under the headline, read the tipping point: "To make the jam disappear completely, about **17%** of drivers (1 in 6) would need to walk, bike or take the bus." Say: "That is the answer to our question: not everyone, about 1 in 6."
+6. Switch the road to **School drop-off zone**. Say: "A school gate has the same shape: almost everyone arrives in the same half hour. It is our hard case: it needs about 37% to remove the jam, though 1 in 10 still cuts the time stuck by 45%." Showing the hard case honestly makes the Derry result more believable.
 
 ### The code (45 seconds)
 Say: "The model is one short function, `simulate`, and the idea is two lines. We go through the morning in 15-minute slots. Cars arrive, the road lets a fixed number through, and whatever's left waits for the next slot. That leftover is the jam." Then point at:
@@ -110,8 +111,9 @@ Add: "The pictures don't make up traffic. The model decides how many cars wait, 
 - "We used a simple queue model so every line can be explained."
 - "The road numbers are our estimates. What's real is how a jam *reacts* to a small change."
 - "It leaves out route changes, crashes, light timing and people who start driving because the road clears."
-- "We built it so the Town, a school or a neighbourhood group could use it to decide where to ask for a small change. We haven't partnered with anyone."
-- "Next steps: a shared database and real traffic counts from Halton Region."
+- **What sets us apart (say this clearly):** "Google Maps and other traffic apps serve the driver in the car. Miligram is built for the people who can actually reduce the jam: the Town of Milton, Halton Region, schools and employers. Its answer is a ranked list of where a small change helps most, and how many drivers it takes."
+- "We built it so they could act on it. We haven't partnered with anyone yet."
+- **Next steps (say 'planned'):** "We would start from a public traffic data API instead of our estimates. Like Google Maps, the app would use phone location and GPS, with permission, so jams are found automatically and nobody has to log them by hand. Location would be opt-in, anonymous and combined. After that, a shared database and a ranked list for the Town."
 
 ---
 
@@ -123,6 +125,8 @@ Add: "The pictures don't make up traffic. The model decides how many cars wait, 
 - Don't say the car dashboard is a real CarPlay app. It's a **concept render** made with HTML and CSS. A real CarPlay app has to be a native iPhone app.
 - Don't say we partner with, or are endorsed by, the Town of Milton, Halton Region, a school, or any company. We aren't. The slides say nothing about partnering.
 - Don't say the roads on screen are live traffic. They draw the model's numbers.
+- Don't say the traffic API or the GPS jam detection exists. They are **planned**, and the site says "Planned" next to them. Don't name a specific API as if we already have access to it.
+- Don't say the Town or Halton Region uses, wants or has agreed to Miligram. Say it is **built for them to act on**.
 
 ## Who does what
 Fill this in before you go up:
