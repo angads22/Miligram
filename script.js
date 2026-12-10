@@ -19,7 +19,11 @@
 
 // ---------- 1. Constant data ----------
 
-// Line icons, drawn as SVG on a 24 x 24 grid (in the style of the free Lucide icon set).
+// Line icons, drawn as SVG on a 24 x 24 grid.
+// Icon credit: these are from Lucide (https://lucide.dev), licensed under the ISC License,
+// Copyright (c) for Lucide Contributors. Some Lucide icons were derived from Feather
+// (https://feathericons.com), MIT License, Copyright (c) 2013-2023 Cole Bemis.
+// A few (play, stop, traffic light) were simplified or hand-drawn for this project.
 // Each one is the inside of an <svg>. The icon() helper in section 4 turns a name into an icon.
 const ICONS = {
   car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
@@ -1157,7 +1161,7 @@ function tippingGoal() {
   return Math.round(tripsPerMorning * SCHOOL_DAYS * TIPPING_SHARE / 100);
 }
 
-// What 5% fewer cars does to Derry Rd, worked out by the simulator itself
+// What 5% fewer cars does to Derry Rd, worked out by the simulator itself (time saved and wait cut)
 function tippingExample() {
   const road = SIM_ROADS[0];
   const before = simulate(road.arrivals, road.capacity);
@@ -1170,6 +1174,7 @@ function tippingExample() {
          minutesSooner + " minutes sooner and cuts the time stuck in traffic by " + waitCut + "%.";
 }
 
+// Show the pledge cards, the total trips saved, and the progress bar towards the tipping point
 function renderPledges() {
   const list = document.getElementById("pledge-list");
   list.innerHTML = "";
@@ -1341,6 +1346,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
 
 // ---------- 10. Fact cards ----------
 
+// Show the fact cards on the Facts page. Each card flips over when clicked or pressed.
 function renderFacts() {
   const grid = document.getElementById("facts-grid");
   grid.innerHTML = "";
@@ -1396,7 +1402,7 @@ function countTo(node, target, suffix) {
   const start = performance.now();
   const duration = Math.min(1100, 300 + Math.abs(target - from) * 8); // big jumps take a bit longer
 
-  function step(now) {
+  function step(now) { // runs on every animation frame (requestAnimationFrame)
     if (node.tween !== myTween) return;
     const t = Math.min(1, (now - start) / duration);  // goes from 0 to 1 over the duration
     const eased = 1 - Math.pow(1 - t, 3);             // fast at first, slow at the end
@@ -1565,7 +1571,7 @@ function updateRoad(road, dt) {
   const tick = road.timer <= 0;
   if (tick) road.timer = 0.07;
 
-  for (let lane = 0; lane < 2; lane++) {
+  for (let lane = 0; lane < 2; lane++) { // handle each of the two lanes in turn
     const want = lane === 0 ? Math.ceil(road.waiting / 2) : Math.floor(road.waiting / 2);
     // The cars waiting in this lane, front car first (the one with the biggest x)
     const line = road.cars.filter((c) => c.lane === lane && !c.leaving).sort((a, b) => b.x - a.x);
@@ -1643,7 +1649,7 @@ function drawCar(ctx, car, road) {
 
 function drawRoad(road) {
   const ctx = road.ctx;
-  const w = road.width;
+  const w = road.width; // layoutRoad() has already sized the canvas to match its box on the page
   const h = ROAD_HEIGHT;
   ctx.setTransform(road.dpr, 0, 0, road.dpr, 0, 0);
 
@@ -1829,7 +1835,7 @@ function fitCarPlay() {
   wrap.style.setProperty("--dash-scale", Math.min(1, width / 820));
 }
 
-function startHome() {
+function startHome() { // start the Home page animation loop
   stopHome();
   playHomeStats();
   if (reducedMotion) {
@@ -1845,7 +1851,7 @@ function startHome() {
   }, 900);
 }
 
-function stopHome() {
+function stopHome() { // stop the Home page animation loop
   clearInterval(homeTimer);
   homeTimer = null;
 }
@@ -1903,7 +1909,7 @@ function renderPhone() {
   });
 }
 
-function setPhoneScreen(index) {
+function setPhoneScreen(index) { // index is 0, 1 or 2 (which of the three phone screens to show)
   phoneIndex = index;
   document.querySelectorAll(".screen").forEach((s, i) => s.classList.toggle("active", i === index));
   document.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("active", i === index));
@@ -1927,7 +1933,7 @@ function stopPhone() {
 
 const VIEWS = ["home", "sim", "feed", "spots", "pledge", "facts", "about"];
 
-function showView(name) {
+function showView(name) { // switch to another page (tab) of the site
   if (!VIEWS.includes(name)) name = "home";
   activeView = name;
 
@@ -1978,7 +1984,7 @@ function resetDemo() {
   showView("feed");
 }
 
-function init() {
+function init() { // runs once when the page loads and sets everything up
   // Turn every <span data-icon="..."> in index.html into its SVG icon
   document.querySelectorAll("[data-icon]").forEach((spot) => spot.replaceWith(icon(spot.dataset.icon)));
 
