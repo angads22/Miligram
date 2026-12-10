@@ -396,17 +396,26 @@ function loadGrams() {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) return JSON.parse(saved);
 
-  // First visit: give each seed gram an id and a fake "posted" time
-  return SEED_GRAMS.map((g, i) => ({
-    ...g,
-    id: "seed-" + i,
-    createdAt: Date.now() - (i + 1) * 3600 * 1000, // i+1 hours ago
-  }));
+  // First visit: copy the seed grams, giving each an id and a fake "posted" time
+  const firstGrams = [];
+  for (let i = 0; i < SEED_GRAMS.length; i++) {
+    const seed = SEED_GRAMS[i];
+    firstGrams.push({
+      id: "seed-" + i,
+      text: seed.text,
+      category: seed.category,
+      hood: seed.hood,
+      weight: seed.weight,
+      createdAt: Date.now() - (i + 1) * 60 * 60 * 1000, // (i + 1) hours ago
+    });
+  }
+  return firstGrams;
 }
 
 function loadVotes() {
   const saved = localStorage.getItem(VOTES_KEY);
-  return saved ? JSON.parse(saved) : [];
+  if (saved) return JSON.parse(saved);
+  return [];
 }
 
 function save() {
@@ -452,38 +461,50 @@ function renderFeed() {
   const category = document.getElementById("filter-category").value;
   const sortBy = document.getElementById("sort").value;
 
-  // Step 1: filter
-  let visible = grams.filter((g) => {
+  // Step 1: filter. Keep only grams that match the search box AND the category dropdown.
+  const visible = grams.filter((g) => {
     const matchesSearch = g.text.toLowerCase().includes(search) || g.hood.toLowerCase().includes(search);
     const matchesCategory = category === "" || g.category === category;
     return matchesSearch && matchesCategory;
   });
 
-  // Step 2: sort (copy first with [...] so we don't reorder the real array)
-  visible = [...visible].sort((a, b) =>
-    sortBy === "weight" ? b.weight - a.weight : b.createdAt - a.createdAt
-  );
+  // Step 2: sort. (filter made a new array, so sorting it doesn't touch the saved order.)
+  if (sortBy === "weight") {
+    visible.sort((a, b) => b.weight - a.weight);       // biggest weight first
+  } else {
+    visible.sort((a, b) => b.createdAt - a.createdAt); // newest first
+  }
 
-  // Step 3: draw
+  // Step 3: draw. Clear the list, then add one <li> per gram.
   list.innerHTML = "";
   visible.forEach((g) => list.appendChild(makeGramItem(g)));
 
-  document.getElementById("empty-msg").classList.toggle("hidden", visible.length > 0);
+  // Show the "no grams" message only when nothing matched
+  const emptyMsg = document.getElementById("empty-msg");
+  if (visible.length === 0) {
+    emptyMsg.classList.remove("hidden");
+  } else {
+    emptyMsg.classList.add("hidden");
+  }
   document.getElementById("total-mg").textContent = totalWeight();
 }
 
 // Build the <li> for one gram
 function makeGramItem(g) {
-  const li = el("li", "gram" + (g.weight >= HEAVY_THRESHOLD ? " heavy" : ""));
+  const li = el("li", "gram");
+  if (g.weight >= HEAVY_THRESHOLD) li.classList.add("heavy"); // red border for heavy grams
 
   // Left side: weight number + button
   const weigh = el("div", "weigh");
   const weight = el("div", "weight", g.weight);
   weight.appendChild(el("small", "", " mg"));
 
-  const alreadyVoted = myVotes.includes(g.id);
-  const btn = el("button", "weigh-btn" + (alreadyVoted ? " voted" : ""), alreadyVoted ? "✓ weighed" : "+1 mg");
-  btn.title = alreadyVoted ? "Click to take your weight back" : "Me too — add weight";
+  const btn = el("button", "weigh-btn", "+1 mg");
+  if (myVotes.includes(g.id)) {
+    // This browser already voted: show it, and let them undo
+    btn.classList.add("voted");
+    btn.textContent = "✓ weighed";
+  }
   btn.addEventListener("click", () => toggleVote(g.id));
 
   weigh.append(weight, btn);
@@ -504,7 +525,9 @@ function makeGramItem(g) {
 }
 
 function totalWeight() {
-  return grams.reduce((sum, g) => sum + g.weight, 0);
+  let total = 0;
+  grams.forEach((g) => { total += g.weight; });
+  return total;
 }
 
 
@@ -561,28 +584,41 @@ function updateCharCount() {
 
 // ---------- 7. The Scale (bar charts) ----------
 
-// Add up weight per group, e.g. per neighbourhood or per category
+// Add up weight per group. key is "hood" or "category".
+// Returns a list like [{ label: "Beaty", value: 40 }, ...], heaviest first.
 function weightBy(key) {
-  const totals = {};
+  const totals = {}; // e.g. { "Beaty": 40, "Ford": 29 }
   grams.forEach((g) => {
-    totals[g[key]] = (totals[g[key]] || 0) + g.weight;
+    const group = g[key];
+    if (totals[group] === undefined) totals[group] = 0;
+    totals[group] += g.weight;
   });
-  // Turn {name: total} into a sorted list of [name, total]
-  return Object.entries(totals).sort((a, b) => b[1] - a[1]);
+
+  const rows = [];
+  for (const group in totals) {
+    rows.push({ label: group, value: totals[group] });
+  }
+  rows.sort((a, b) => b.value - a.value);
+  return rows;
 }
 
+// Draw one horizontal bar per row. The heaviest row gets a full-width bar.
 function renderChart(containerId, rows) {
   const container = document.getElementById(containerId);
   container.innerHTML = "";
-  const max = Math.max(1, ...rows.map((r) => r[1]));
 
-  rows.forEach(([label, value]) => {
-    const row = el("div", "bar-row");
-    const track = el("div", "bar-track");
+  let max = 1; // start at 1 so we never divide by 0
+  rows.forEach((r) => { if (r.value > max) max = r.value; });
+
+  rows.forEach((r) => {
     const fill = el("div", "bar-fill");
-    fill.style.width = (value / max) * 100 + "%";
+    fill.style.width = (r.value / max) * 100 + "%"; // bar length = share of the biggest
+
+    const track = el("div", "bar-track");
     track.appendChild(fill);
-    row.append(el("div", "bar-label", label), track, el("div", "bar-value", value + " mg"));
+
+    const row = el("div", "bar-row");
+    row.append(el("div", "bar-label", r.label), track, el("div", "bar-value", r.value + " mg"));
     container.appendChild(row);
   });
 }
@@ -633,6 +669,17 @@ function renderAll() {
   renderScale();
 }
 
+// Wipe saved data and go back to the sample grams
+function resetDemo() {
+  if (!confirm("Erase all posts and votes and go back to the demo data?")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(VOTES_KEY);
+  grams = loadGrams();
+  myVotes = [];
+  renderAll();
+  showView("feed");
+}
+
 function init() {
   // Fill dropdowns
   fillSelect(document.getElementById("gram-category"), CATEGORIES);
@@ -648,15 +695,7 @@ function init() {
   document.querySelectorAll(".tab").forEach((tab) =>
     tab.addEventListener("click", () => showView(tab.dataset.view))
   );
-  document.getElementById("reset-btn").addEventListener("click", () => {
-    if (!confirm("Erase all posts and votes and go back to the demo data?")) return;
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(VOTES_KEY);
-    grams = loadGrams();
-    myVotes = [];
-    renderAll();
-    showView("feed");
-  });
+  document.getElementById("reset-btn").addEventListener("click", resetDemo);
 
   renderGuide();
   renderAll();
