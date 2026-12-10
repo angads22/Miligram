@@ -46,7 +46,7 @@
         </div>
       </div>
 
-      <p class="demo-note">⚠️ The reports below are <strong>sample reports</strong> we wrote for the demo. Anything you post is saved only in your own browser.</p>
+      <p class="demo-note"><span data-icon="alert"></span> The reports below are <strong>sample reports</strong> we wrote for the demo. Anything you post is saved only in your own browser.</p>
 
       <!-- Form for posting a new gram -->
       <form id="gram-form" class="card form">
@@ -108,17 +108,17 @@
         <p id="sim-road-note" class="hint"></p>
 
         <div class="slider-row">
-          <label for="slider-carpool">🤝 Share a ride: <strong id="value-carpool">0%</strong> of drivers</label>
+          <label for="slider-carpool"><span data-icon="users"></span> Share a ride: <strong id="value-carpool">0%</strong> of drivers</label>
           <input type="range" id="slider-carpool" min="0" max="30" value="0" />
           <small>Two people in one car means one car fewer.</small>
         </div>
         <div class="slider-row">
-          <label for="slider-active">🚲 Walk, bike or bus: <strong id="value-active">0%</strong> of drivers</label>
+          <label for="slider-active"><span data-icon="bike"></span> Walk, bike or bus: <strong id="value-active">0%</strong> of drivers</label>
           <input type="range" id="slider-active" min="0" max="30" value="0" />
           <small>These trips leave the road completely.</small>
         </div>
         <div class="slider-row">
-          <label for="slider-shift">⏰ Shift the trip by 30 minutes: <strong id="value-shift">0%</strong> of drivers in the busiest times</label>
+          <label for="slider-shift"><span data-icon="clock"></span> Shift the trip by 30 minutes: <strong id="value-shift">0%</strong> of drivers in the busiest times</label>
           <input type="range" id="slider-shift" min="0" max="30" value="0" />
           <small>Half leave 30 minutes earlier and half leave 30 minutes later.</small>
         </div>
@@ -157,7 +157,7 @@
       <div class="card">
         <h3>Watch the rush hour</h3>
         <div class="play-row">
-          <button id="play-btn" class="btn" type="button">▶ Play the morning</button>
+          <button id="play-btn" class="btn" type="button"><span data-icon="play"></span> Play the morning</button>
           <input type="range" id="time-slider" min="0" max="15" value="9" aria-label="Time of morning" />
           <strong id="clock"></strong>
         </div>
@@ -165,7 +165,7 @@
         <div id="lane-before" class="lane"></div>
         <div class="lane-label">With small changes</div>
         <div id="lane-after" class="lane"></div>
-        <p class="hint">1 🚗 = 10 cars waiting. The numbers are estimates for the demo, not real traffic counts.</p>
+        <p class="hint">1 <span data-icon="car"></span> = 10 cars waiting. The numbers are estimates for the demo, not real traffic counts.</p>
       </div>
     </section>
 
