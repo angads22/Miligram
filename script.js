@@ -1965,7 +1965,7 @@ function drawNightRoad(dt) {
   const canvas = document.getElementById("night-road");
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
-  if (width === 0) return;                         // the Home page is hidden right now
+  if (width === 0 || height === 0) return; // the Home page is hidden right now
   if (canvas.width !== width || canvas.height !== height || !night.backdrop) {
     canvas.width = width;                          // normal (not high) resolution: a page-sized canvas is slow on phones
     canvas.height = height;
