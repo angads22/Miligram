@@ -2,6 +2,8 @@
 
 **Milton traffic, fixed in small doses.** Our entry for Milton HaCKSS, on the theme *Reimagining Milton*.
 
+**Live site:** https://angads22.github.io/Miligram/
+
 A traffic jam isn't made by all the cars. It's made by the **last few** cars that push a road past its limit. So fixing it doesn't take everyone, only a small share of drivers changing one small thing. A car is tiny, like a milligram (*Mil*ton + *gram*), and together they weigh a lot.
 
 ## What the site does
@@ -18,6 +20,14 @@ A traffic jam isn't made by all the cars. It's made by the **last few** cars tha
 6. **Facts:** flip cards that explain why this works, each with its source.
 
 Reports, votes and pledges are saved in the browser's `localStorage`, so a refresh keeps them. The **Reset demo data** link in the footer puts everything back to the sample data between judging rounds.
+
+## Who it is for, and where it goes next
+Navigation apps serve the driver in the car. Miligram is built for the people who can actually shrink a jam: the Town of Milton, Halton Region, schools and employers. Its answer is a ranked list of where a small change helps most, and how many drivers it takes (the *tipping point*). **We have not partnered with any of them.**
+
+**Planned, not built yet:**
+- A public traffic data API as the starting point, so the numbers are measured instead of our estimates.
+- Automatic jam detection from phone location and GPS, with permission (the way navigation apps do it), so people do not have to log every jam by hand. Location would be opt-in, anonymous and combined, never tracking one person.
+- A shared database, so everyone sees the same reports.
 
 ## Honest about the data
 - The **sample reports, pledge counts and simulator road numbers are demo data we wrote**. The site says so on the pages. The tipping-point goal and the dose-card numbers are worked out from those same demo numbers.
@@ -42,8 +52,6 @@ Reports, votes and pledges are saved in the browser's `localStorage`, so a refre
 The code is only HTML, CSS and JavaScript. There is no build step and nothing to install: no libraries, no downloaded fonts, no image files. The roads, the phone and the dashboard are drawn with code. If a device is set to reduce motion, the animations switch off.
 
 ## Running it
-**Live site:** https://angads22.github.io/Miligram/
-
 You don't need to install or build anything. To run it on your own computer, open `index.html` in a browser.
 
 ### Testing
